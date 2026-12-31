@@ -40,6 +40,12 @@ export interface EmailAttachment {
   riskNote: string;
 }
 
+export interface QuizOption {
+  id: string;
+  label: string;
+  isCorrect: boolean;
+}
+
 export interface QuizEmail {
   id: string;
   difficulty: Difficulty;

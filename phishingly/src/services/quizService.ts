@@ -5,6 +5,7 @@ import {
   Difficulty,
   DifficultyFilter,
   QuizEmail,
+  QuizOption,
   QuizSessionSummary,
   SecurityRank,
   UserProgress,
@@ -27,6 +28,71 @@ export function shuffleArray<T>(items: T[]): T[] {
     copy[j] = temp;
   }
   return copy;
+}
+
+const PHISHING_DISTRACTOR_CATEGORIES = [
+  'Spoofed Domain',
+  'Urgency & Fear',
+  'Credential Harvesting',
+  'CEO Fraud / BEC',
+  'Malicious Attachment',
+  'OAuth & MFA Fatigue',
+] as const;
+
+export function getQuizOptionsForEmail(email: QuizEmail): QuizOption[] {
+  if (email.isPhishing) {
+    const distractors = PHISHING_DISTRACTOR_CATEGORIES.filter(
+      (cat) => cat !== email.category
+    ).slice(0, 2);
+
+    const options: QuizOption[] = [
+      {
+        id: `${email.id}-opt-correct`,
+        label: `Phishing — ${email.category}`,
+        isCorrect: true,
+      },
+      {
+        id: `${email.id}-opt-legit`,
+        label: 'Legitimate — Verified Official Email',
+        isCorrect: false,
+      },
+      {
+        id: `${email.id}-opt-d1`,
+        label: `Phishing — ${distractors[0]}`,
+        isCorrect: false,
+      },
+      {
+        id: `${email.id}-opt-d2`,
+        label: `Phishing — ${distractors[1]}`,
+        isCorrect: false,
+      },
+    ];
+    return shuffleArray(options);
+  }
+
+  const options: QuizOption[] = [
+    {
+      id: `${email.id}-opt-correct`,
+      label: 'Legitimate — Verified Official Email',
+      isCorrect: true,
+    },
+    {
+      id: `${email.id}-opt-d1`,
+      label: 'Phishing — Spoofed Domain',
+      isCorrect: false,
+    },
+    {
+      id: `${email.id}-opt-d2`,
+      label: 'Phishing — Credential Harvesting',
+      isCorrect: false,
+    },
+    {
+      id: `${email.id}-opt-d3`,
+      label: 'Phishing — Urgency & Fear',
+      isCorrect: false,
+    },
+  ];
+  return shuffleArray(options);
 }
 
 export function selectQuizEmails(

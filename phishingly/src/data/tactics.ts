@@ -1,4 +1,4 @@
-import { BadgeDefinition, TacticsGuideItem } from '../models';
+import { BadgeDefinition, CyberTipItem, TacticsGuideItem } from '../models';
 
 export const TACTICS_GUIDE: TacticsGuideItem[] = [
   {
@@ -134,5 +134,62 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
     title: 'Veteran Analyst',
     description: 'Analyze 25 or more emails across quizzes.',
     icon: 'ribbon',
+  },
+];
+
+export const CYBERSECURITY_TIPS: CyberTipItem[] = [
+  {
+    id: 'tip-password-manager',
+    title: 'Use a Password Manager',
+    category: 'Credential Defense',
+    guidance:
+      'Password managers only auto-fill credentials on the exact legitimate domain. If a site is a lookalike (e.g., paypa1-security.com), auto-fill will refuse to trigger—giving you an instant warning.',
+    actionStep: 'Enable unique, 14+ character passwords for every account.',
+    icon: 'key',
+  },
+  {
+    id: 'tip-mfa-passkeys',
+    title: 'Prefer Passkeys or Hardware Keys',
+    category: 'Account Security',
+    guidance:
+      'SMS codes and push notifications can be phished or spammed (MFA fatigue). FIDO2 passkeys and hardware security keys bind authentication to the real domain cryptographically.',
+    actionStep: 'Switch critical email and banking accounts to passkeys or authenticator apps.',
+    icon: 'finger-print',
+  },
+  {
+    id: 'tip-out-of-band',
+    title: 'Verify Financial Requests Out-of-Band',
+    category: 'BEC Prevention',
+    guidance:
+      'Never approve wire transfers, gift cards, or payroll changes based solely on an email—even if it appears to come from your CEO or a known vendor.',
+    actionStep: 'Call the requester using a known, trusted phone number before acting.',
+    icon: 'call',
+  },
+  {
+    id: 'tip-direct-navigation',
+    title: 'Navigate Directly, Never via Email Buttons',
+    category: 'Link Hygiene',
+    guidance:
+      'When you receive an urgent security or delivery alert, close the email and open the official mobile app or type the company URL directly into your browser.',
+    actionStep: 'Bookmark your bank, cloud, and HR portals for one-tap safe access.',
+    icon: 'globe',
+  },
+  {
+    id: 'tip-attachment-safety',
+    title: 'Quarantine Unexpected Attachments',
+    category: 'Malware Defense',
+    guidance:
+      'Legitimate invoices rarely arrive as .html, .iso, .zip, or macro-enabled .docm files. Opening them can run scripts or harvest credentials locally.',
+    actionStep: 'Verify unexpected attachments with the sender before downloading.',
+    icon: 'document-lock',
+  },
+  {
+    id: 'tip-report-phishing',
+    title: 'Report & Delete Suspicious Emails',
+    category: 'Team Defense',
+    guidance:
+      'Reporting phishing helps your IT/security team block the sender domain and warn colleagues who received the same lure.',
+    actionStep: 'Use your mail client’s "Report Phishing" button instead of just deleting.',
+    icon: 'flag',
   },
 ];

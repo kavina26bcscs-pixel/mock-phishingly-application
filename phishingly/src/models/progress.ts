@@ -56,6 +56,15 @@ export interface TacticsGuideItem {
   howToSpotIt: string[];
 }
 
+export interface CyberTipItem {
+  id: string;
+  title: string;
+  category: string;
+  guidance: string;
+  actionStep: string;
+  icon: string;
+}
+
 export interface SecurityRank {
   title: string;
   nextRankTitle: string | null;
