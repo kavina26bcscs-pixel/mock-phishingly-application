@@ -19,6 +19,7 @@ interface LoginScreenProps {
   theme: AppTheme;
   onLoggedIn: (user: PublicUser) => void;
   onSwitchToRegister: () => void;
+  onForgotPassword: () => void;
   onContinueAsGuest: () => void;
 }
 
@@ -26,6 +27,7 @@ export function LoginScreen({
   theme,
   onLoggedIn,
   onSwitchToRegister,
+  onForgotPassword,
   onContinueAsGuest,
 }: LoginScreenProps) {
   const [email, setEmail] = useState('');
@@ -206,6 +208,16 @@ export function LoginScreen({
             }}
             theme={theme}
           />
+
+          <TouchableOpacity
+            style={styles.forgotBtn}
+            onPress={onForgotPassword}
+            activeOpacity={0.75}
+          >
+            <Text style={[styles.forgotText, { color: theme.primary }]}>
+              Forgot Password? Recover Local Account
+            </Text>
+          </TouchableOpacity>
         </SectionCard>
 
         <View style={styles.footerLinks}>
@@ -316,6 +328,14 @@ const styles = StyleSheet.create({
   footerLinks: {
     alignItems: 'center',
     gap: 10,
+  },
+  forgotBtn: {
+    alignItems: 'center',
+    paddingTop: 2,
+  },
+  forgotText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   switchBtn: {
     paddingVertical: 4,

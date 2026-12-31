@@ -1,4 +1,5 @@
 export * from './EmailExamplesScreen';
+export * from './ForgotPasswordScreen';
 export * from './HomeScreen';
 export * from './LearnScreen';
 export * from './LoginScreen';

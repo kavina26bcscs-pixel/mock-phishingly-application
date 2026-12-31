@@ -11,6 +11,7 @@ import {
 } from './src/models';
 import { AppNavigator } from './src/navigation';
 import {
+  ForgotPasswordScreen,
   LoginScreen,
   OnboardingScreen,
   RegisterScreen,
@@ -22,7 +23,9 @@ import { DARK_THEME, LIGHT_THEME } from './src/theme/colors';
 export default function App() {
   const [progress, setProgress] = useState<UserProgress>(DEFAULT_USER_PROGRESS);
   const [currentUser, setCurrentUser] = useState<PublicUser | null>(null);
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('register');
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot'>(
+    'register'
+  );
   const [authSkipped, setAuthSkipped] = useState(false);
   const [isDataReady, setIsDataReady] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
@@ -138,7 +141,15 @@ export default function App() {
             theme={theme}
             onLoggedIn={handleAuthenticated}
             onSwitchToRegister={() => setAuthMode('register')}
+            onForgotPassword={() => setAuthMode('forgot')}
             onContinueAsGuest={() => setAuthSkipped(true)}
+          />
+        ) : null}
+
+        {shouldShowAuth && authMode === 'forgot' ? (
+          <ForgotPasswordScreen
+            theme={theme}
+            onBackToLogin={() => setAuthMode('login')}
           />
         ) : null}
 
