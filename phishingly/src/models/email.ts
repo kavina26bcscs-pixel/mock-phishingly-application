@@ -3,6 +3,12 @@ export type Difficulty = 'beginner' | 'intermediate' | 'expert';
 export type DifficultyFilter = Difficulty | 'mixed';
 
 export type PhishingCategory =
+  | 'Phishing Emails'
+  | 'Email Spoofing'
+  | 'Suspicious Links'
+  | 'Fake Attachments'
+  | 'Social Engineering'
+  | 'Common Warning Signs'
   | 'Spoofed Domain'
   | 'Urgency & Fear'
   | 'Credential Harvesting'

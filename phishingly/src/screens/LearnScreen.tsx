@@ -28,10 +28,10 @@ export function LearnScreen({ theme }: LearnScreenProps) {
     >
       <View style={styles.header}>
         <Text style={[styles.title, { color: theme.textPrimary }]}>
-          Phishing Field Guide
+          Learning Modules
         </Text>
         <Text style={[styles.subtitle, { color: theme.textMuted }]}>
-          Master the common attack patterns used in real-world phishing emails.
+          6 core modules covering phishing emails, spoofing, links, attachments, social engineering, and warning signs.
         </Text>
       </View>
 
