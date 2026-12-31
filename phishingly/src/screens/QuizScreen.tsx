@@ -1,0 +1,649 @@
+import React, { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { EmailInspectorCard } from '../components/EmailInspectorCard';
+import { BADGE_DEFINITIONS } from '../data/tactics';
+import { AppTheme } from '../theme/colors';
+import { AnswerRecord, DifficultyFilter, QuizEmail } from '../types/quiz';
+import { calculateXpForAnswer, selectQuizEmails } from '../utils/quizEngine';
+
+interface QuizScreenProps {
+  theme: AppTheme;
+  difficulty: DifficultyFilter;
+  sessionTrigger: number;
+  onCompleteQuiz: (
+    difficulty: DifficultyFilter,
+    answers: AnswerRecord[]
+  ) => string[];
+  onBackHome: () => void;
+}
+
+export function QuizScreen({
+  theme,
+  difficulty,
+  sessionTrigger,
+  onCompleteQuiz,
+  onBackHome,
+}: QuizScreenProps) {
+  const [emails, setEmails] = useState<QuizEmail[]>(() =>
+    selectQuizEmails(difficulty, 5)
+  );
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [inspectedAreas, setInspectedAreas] = useState<string[]>([]);
+  const [currentAnswer, setCurrentAnswer] = useState<AnswerRecord | null>(null);
+  const [answers, setAnswers] = useState<AnswerRecord[]>([]);
+  const [newlyUnlockedBadges, setNewlyUnlockedBadges] = useState<string[]>([]);
+  const [isFinished, setIsFinished] = useState(false);
+
+  const startNewSession = (diff: DifficultyFilter) => {
+    setEmails(selectQuizEmails(diff, 5));
+    setCurrentIndex(0);
+    setInspectedAreas([]);
+    setCurrentAnswer(null);
+    setAnswers([]);
+    setNewlyUnlockedBadges([]);
+    setIsFinished(false);
+  };
+
+  useEffect(() => {
+    startNewSession(difficulty);
+  }, [difficulty, sessionTrigger]);
+
+  const currentEmail = emails[currentIndex];
+
+  const handleInspectArea = (area: 'sender' | 'link' | 'attachment') => {
+    if (currentAnswer) {
+      return;
+    }
+    setInspectedAreas((prev) => (prev.includes(area) ? prev : [...prev, area]));
+  };
+
+  const handleSubmitVerdict = (userGuessedPhishing: boolean) => {
+    if (!currentEmail || currentAnswer) {
+      return;
+    }
+    const isCorrect = userGuessedPhishing === currentEmail.isPhishing;
+    const xpEarned = calculateXpForAnswer(
+      currentEmail.difficulty,
+      isCorrect,
+      inspectedAreas.length
+    );
+
+    const record: AnswerRecord = {
+      emailId: currentEmail.id,
+      category: currentEmail.category,
+      difficulty: currentEmail.difficulty,
+      isPhishing: currentEmail.isPhishing,
+      userGuessedPhishing,
+      isCorrect,
+      inspectedClueCount: inspectedAreas.length,
+      xpEarned,
+    };
+
+    setCurrentAnswer(record);
+    setAnswers((prev) => [...prev, record]);
+  };
+
+  const handleNext = () => {
+    if (currentIndex + 1 < emails.length) {
+      setCurrentIndex((prev) => prev + 1);
+      setInspectedAreas([]);
+      setCurrentAnswer(null);
+    } else {
+      const unlocked = onCompleteQuiz(difficulty, answers);
+      setNewlyUnlockedBadges(unlocked);
+      setIsFinished(true);
+    }
+  };
+
+  if (isFinished) {
+    const correctCount = answers.filter((a) => a.isCorrect).length;
+    const totalXp = answers.reduce((sum, a) => sum + a.xpEarned, 0);
+    const accuracy =
+      answers.length > 0 ? Math.round((correctCount / answers.length) * 100) : 0;
+
+    return (
+      <ScrollView
+        style={[styles.container, { backgroundColor: theme.background }]}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <View
+          style={[
+            styles.summaryCard,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+          ]}
+        >
+          <View
+            style={[
+              styles.summaryIconWrap,
+              {
+                backgroundColor:
+                  accuracy >= 80 ? theme.successSoft : theme.primarySoft,
+              },
+            ]}
+          >
+            <Ionicons
+              name={accuracy >= 80 ? 'trophy' : 'shield-checkmark'}
+              size={36}
+              color={accuracy >= 80 ? theme.success : theme.primary}
+            />
+          </View>
+
+          <Text style={[styles.summaryTitle, { color: theme.textPrimary }]}>
+            Quiz Complete!
+          </Text>
+          <Text style={[styles.summarySubtitle, { color: theme.textMuted }]}>
+            You spotted {correctCount} of {answers.length} emails correctly ({accuracy}%)
+          </Text>
+
+          <View style={[styles.xpBadge, { backgroundColor: theme.primarySoft }]}>
+            <Ionicons name="flash" size={16} color={theme.primary} />
+            <Text style={[styles.xpBadgeText, { color: theme.primary }]}>
+              +{totalXp} XP Earned
+            </Text>
+          </View>
+        </View>
+
+        {newlyUnlockedBadges.length > 0 ? (
+          <View
+            style={[
+              styles.badgeSection,
+              { backgroundColor: theme.surface, borderColor: theme.warning },
+            ]}
+          >
+            <Text style={[styles.badgeSectionTitle, { color: theme.warning }]}>
+              New Badges Unlocked!
+            </Text>
+            {newlyUnlockedBadges.map((badgeId) => {
+              const def = BADGE_DEFINITIONS.find((b) => b.id === badgeId);
+              if (!def) {
+                return null;
+              }
+              return (
+                <View key={badgeId} style={styles.unlockedRow}>
+                  <Ionicons name="ribbon" size={20} color={theme.warning} />
+                  <View style={styles.unlockedMeta}>
+                    <Text style={[styles.unlockedTitle, { color: theme.textPrimary }]}>
+                      {def.title}
+                    </Text>
+                    <Text style={[styles.unlockedDesc, { color: theme.textMuted }]}>
+                      {def.description}
+                    </Text>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        ) : null}
+
+        <View
+          style={[
+            styles.reviewCard,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+          ]}
+        >
+          <Text style={[styles.reviewTitle, { color: theme.textPrimary }]}>
+            Session Breakdown
+          </Text>
+          {answers.map((ans, idx) => (
+            <View
+              key={`${ans.emailId}-${idx}`}
+              style={[styles.reviewRow, { borderBottomColor: theme.border }]}
+            >
+              <Ionicons
+                name={ans.isCorrect ? 'checkmark-circle' : 'close-circle'}
+                size={20}
+                color={ans.isCorrect ? theme.success : theme.danger}
+              />
+              <View style={styles.reviewMeta}>
+                <Text style={[styles.reviewCategory, { color: theme.textPrimary }]}>
+                  Email {idx + 1}: {ans.category}
+                </Text>
+                <Text style={[styles.reviewDetail, { color: theme.textMuted }]}>
+                  Actual: {ans.isPhishing ? 'Phishing' : 'Legitimate'} • +{ans.xpEarned} XP
+                </Text>
+              </View>
+            </View>
+          ))}
+        </View>
+
+        <View style={styles.summaryActions}>
+          <TouchableOpacity
+            style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
+            onPress={() => startNewSession(difficulty)}
+            activeOpacity={0.85}
+          >
+            <Ionicons name="refresh" size={18} color="#FFFFFF" />
+            <Text style={styles.primaryBtnText}>Play Again</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[
+              styles.secondaryBtn,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+            ]}
+            onPress={onBackHome}
+            activeOpacity={0.85}
+          >
+            <Text style={[styles.secondaryBtnText, { color: theme.textPrimary }]}>
+              Back to Home
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    );
+  }
+
+  if (!currentEmail) {
+    return null;
+  }
+
+  const progressPct = Math.round(((currentIndex + 1) / emails.length) * 100);
+
+  return (
+    <ScrollView
+      style={[styles.container, { backgroundColor: theme.background }]}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* Top Progress Bar */}
+      <View style={styles.topBar}>
+        <View style={styles.topBarLabels}>
+          <Text style={[styles.stepText, { color: theme.textPrimary }]}>
+            Email {currentIndex + 1} of {emails.length}
+          </Text>
+          <View style={[styles.diffPill, { backgroundColor: theme.primarySoft }]}>
+            <Text style={[styles.diffPillText, { color: theme.primary }]}>
+              {currentEmail.difficulty.toUpperCase()}
+            </Text>
+          </View>
+        </View>
+        <View style={[styles.progressTrack, { backgroundColor: theme.surfaceElevated }]}>
+          <View
+            style={[
+              styles.progressFill,
+              { backgroundColor: theme.primary, width: `${progressPct}%` },
+            ]}
+          />
+        </View>
+      </View>
+
+      {/* Interactive Email Card */}
+      <EmailInspectorCard
+        email={currentEmail}
+        theme={theme}
+        inspectedAreas={inspectedAreas}
+        onInspectArea={handleInspectArea}
+        showFeedback={Boolean(currentAnswer)}
+      />
+
+      {/* Decision Buttons or Educational Feedback */}
+      {!currentAnswer ? (
+        <View style={styles.verdictSection}>
+          <Text style={[styles.promptText, { color: theme.textMuted }]}>
+            Tip: Tap the sender header or any link/attachment to inspect it for bonus XP.
+          </Text>
+          <View style={styles.verdictRow}>
+            <TouchableOpacity
+              style={[
+                styles.verdictBtn,
+                { backgroundColor: theme.successSoft, borderColor: theme.success },
+              ]}
+              onPress={() => handleSubmitVerdict(false)}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="shield-checkmark" size={20} color={theme.success} />
+              <Text style={[styles.verdictBtnText, { color: theme.success }]}>
+                Legitimate
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.verdictBtn,
+                { backgroundColor: theme.dangerSoft, borderColor: theme.danger },
+              ]}
+              onPress={() => handleSubmitVerdict(true)}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="warning" size={20} color={theme.danger} />
+              <Text style={[styles.verdictBtnText, { color: theme.danger }]}>
+                Phishing
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      ) : (
+        <View
+          style={[
+            styles.feedbackCard,
+            {
+              backgroundColor: theme.surface,
+              borderColor: currentAnswer.isCorrect ? theme.success : theme.danger,
+            },
+          ]}
+        >
+          <View style={styles.feedbackHeader}>
+            <Ionicons
+              name={currentAnswer.isCorrect ? 'checkmark-circle' : 'close-circle'}
+              size={24}
+              color={currentAnswer.isCorrect ? theme.success : theme.danger}
+            />
+            <View style={styles.feedbackTitleWrap}>
+              <Text
+                style={[
+                  styles.feedbackTitle,
+                  { color: currentAnswer.isCorrect ? theme.success : theme.danger },
+                ]}
+              >
+                {currentAnswer.isCorrect ? 'Correct Verdict!' : 'Missed That One'}
+              </Text>
+              <Text style={[styles.feedbackSub, { color: theme.textMuted }]}>
+                {currentEmail.isPhishing
+                  ? `Phishing (${currentEmail.category})`
+                  : 'Legitimate Email'}{' '}
+                • +{currentAnswer.xpEarned} XP
+              </Text>
+            </View>
+          </View>
+
+          <Text style={[styles.explanationText, { color: theme.textSecondary }]}>
+            {currentEmail.explanation}
+          </Text>
+
+          <View style={styles.cluesList}>
+            <Text style={[styles.cluesHeading, { color: theme.textPrimary }]}>
+              Key Signals:
+            </Text>
+            {currentEmail.clues.map((clue) => (
+              <View
+                key={clue.id}
+                style={[
+                  styles.clueItem,
+                  { backgroundColor: theme.surfaceElevated },
+                ]}
+              >
+                <Ionicons
+                  name={clue.isRedFlag ? 'flag' : 'checkmark-done'}
+                  size={15}
+                  color={clue.isRedFlag ? theme.danger : theme.success}
+                />
+                <View style={styles.clueMeta}>
+                  <Text style={[styles.clueTitle, { color: theme.textPrimary }]}>
+                    {clue.title}
+                  </Text>
+                  <Text style={[styles.clueDetail, { color: theme.textMuted }]}>
+                    {clue.detail}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
+
+          <View style={[styles.proTipBox, { backgroundColor: theme.primarySoft }]}>
+            <Ionicons name="bulb" size={16} color={theme.primary} />
+            <Text style={[styles.proTipText, { color: theme.textPrimary }]}>
+              {currentEmail.proTip}
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            style={[styles.primaryBtn, { backgroundColor: theme.primary }]}
+            onPress={handleNext}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.primaryBtnText}>
+              {currentIndex + 1 < emails.length ? 'Next Email' : 'View Quiz Results'}
+            </Text>
+            <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+      )}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  content: {
+    padding: 16,
+    gap: 14,
+    paddingBottom: 28,
+  },
+  topBar: {
+    gap: 8,
+  },
+  topBarLabels: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  stepText: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  diffPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  diffPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  progressTrack: {
+    height: 7,
+    borderRadius: 999,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 999,
+  },
+  verdictSection: {
+    gap: 10,
+  },
+  promptText: {
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  verdictRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  verdictBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 15,
+    borderRadius: 14,
+    borderWidth: 1.5,
+  },
+  verdictBtnText: {
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  feedbackCard: {
+    borderRadius: 16,
+    borderWidth: 1.5,
+    padding: 16,
+    gap: 12,
+  },
+  feedbackHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  feedbackTitleWrap: {
+    flex: 1,
+  },
+  feedbackTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  feedbackSub: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  explanationText: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  cluesList: {
+    gap: 8,
+  },
+  cluesHeading: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  clueItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    padding: 10,
+    borderRadius: 10,
+  },
+  clueMeta: {
+    flex: 1,
+    gap: 2,
+  },
+  clueTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  clueDetail: {
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  proTipBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    padding: 12,
+    borderRadius: 10,
+  },
+  proTipText: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 18,
+    fontWeight: '600',
+  },
+  primaryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 12,
+  },
+  primaryBtnText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  secondaryBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 13,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  secondaryBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  summaryCard: {
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 22,
+    alignItems: 'center',
+    gap: 10,
+  },
+  summaryIconWrap: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  summaryTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+  },
+  summarySubtitle: {
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  xpBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    marginTop: 4,
+  },
+  xpBadgeText: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  badgeSection: {
+    borderRadius: 16,
+    borderWidth: 1.5,
+    padding: 14,
+    gap: 10,
+  },
+  badgeSectionTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  unlockedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  unlockedMeta: {
+    flex: 1,
+  },
+  unlockedTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  unlockedDesc: {
+    fontSize: 12,
+  },
+  reviewCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 16,
+    gap: 10,
+  },
+  reviewTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  reviewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+  },
+  reviewMeta: {
+    flex: 1,
+  },
+  reviewCategory: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  reviewDetail: {
+    fontSize: 12,
+  },
+  summaryActions: {
+    gap: 10,
+  },
+});

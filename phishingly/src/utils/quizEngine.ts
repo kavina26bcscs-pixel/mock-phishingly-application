@@ -1,0 +1,185 @@
+import { QUIZ_EMAILS } from '../data/emails';
+import {
+  AnswerRecord,
+  Difficulty,
+  DifficultyFilter,
+  QuizEmail,
+  UserProgress,
+} from '../types/quiz';
+
+export interface SecurityRank {
+  title: string;
+  nextRankTitle: string | null;
+  minXp: number;
+  nextXp: number;
+  progressRatio: number;
+}
+
+const RANKS: Array<{ title: string; minXp: number }> = [
+  { title: 'Rookie Analyst', minXp: 0 },
+  { title: 'Phish Hunter', minXp: 150 },
+  { title: 'Threat Scout', minXp: 350 },
+  { title: 'Cyber Sentinel', minXp: 650 },
+  { title: 'SOC Lead', minXp: 1000 },
+];
+
+export function shuffleArray<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const temp = copy[i];
+    copy[i] = copy[j];
+    copy[j] = temp;
+  }
+  return copy;
+}
+
+export function selectQuizEmails(
+  difficulty: DifficultyFilter,
+  count = 5,
+  sourceEmails: QuizEmail[] = QUIZ_EMAILS
+): QuizEmail[] {
+  const pool =
+    difficulty === 'mixed'
+      ? sourceEmails
+      : sourceEmails.filter((email) => email.difficulty === difficulty);
+
+  const selectedPool = pool.length >= count ? pool : sourceEmails;
+  return shuffleArray(selectedPool).slice(0, Math.min(count, selectedPool.length));
+}
+
+export function calculateXpForAnswer(
+  difficulty: Difficulty,
+  isCorrect: boolean,
+  inspectedClueCount: number
+): number {
+  if (!isCorrect) {
+    return 5;
+  }
+  const baseByDifficulty: Record<Difficulty, number> = {
+    beginner: 30,
+    intermediate: 45,
+    expert: 65,
+  };
+  const inspectionBonus = Math.min(inspectedClueCount, 3) * 5;
+  return baseByDifficulty[difficulty] + inspectionBonus;
+}
+
+export function getSecurityRank(totalXp: number): SecurityRank {
+  let currentIndex = 0;
+  for (let i = 0; i < RANKS.length; i += 1) {
+    if (totalXp >= RANKS[i].minXp) {
+      currentIndex = i;
+    }
+  }
+  const current = RANKS[currentIndex];
+  const next = RANKS[currentIndex + 1] ?? null;
+  if (!next) {
+    return {
+      title: current.title,
+      nextRankTitle: null,
+      minXp: current.minXp,
+      nextXp: current.minXp,
+      progressRatio: 1,
+    };
+  }
+  const span = next.minXp - current.minXp;
+  const progressRatio = Math.max(0, Math.min(1, (totalXp - current.minXp) / span));
+  return {
+    title: current.title,
+    nextRankTitle: next.title,
+    minXp: current.minXp,
+    nextXp: next.minXp,
+    progressRatio,
+  };
+}
+
+export function applyQuizSessionToProgress(
+  previous: UserProgress,
+  difficulty: DifficultyFilter,
+  answers: AnswerRecord[]
+): { updated: UserProgress; newlyUnlockedBadges: string[] } {
+  let streak = previous.currentStreak;
+  let bestStreak = previous.bestStreak;
+  let sessionXp = 0;
+  let sessionCorrect = 0;
+  let totalInspected = 0;
+
+  const categoryStats = { ...previous.categoryStats };
+
+  for (const answer of answers) {
+    sessionXp += answer.xpEarned;
+    totalInspected += answer.inspectedClueCount;
+
+    const existingStat = categoryStats[answer.category] ?? { attempted: 0, correct: 0 };
+    categoryStats[answer.category] = {
+      attempted: existingStat.attempted + 1,
+      correct: existingStat.correct + (answer.isCorrect ? 1 : 0),
+    };
+
+    if (answer.isCorrect) {
+      sessionCorrect += 1;
+      streak += 1;
+      if (streak > bestStreak) {
+        bestStreak = streak;
+      }
+    } else {
+      streak = 0;
+    }
+  }
+
+  const updated: UserProgress = {
+    ...previous,
+    totalXp: previous.totalXp + sessionXp,
+    quizzesCompleted: previous.quizzesCompleted + 1,
+    emailsAnalyzed: previous.emailsAnalyzed + answers.length,
+    correctAnswers: previous.correctAnswers + sessionCorrect,
+    currentStreak: streak,
+    bestStreak,
+    categoryStats,
+    recentQuizScores: [
+      {
+        id: `quiz-${Date.now()}`,
+        dateIso: new Date().toISOString(),
+        difficulty,
+        correctCount: sessionCorrect,
+        totalCount: answers.length,
+        xpEarned: sessionXp,
+      },
+      ...previous.recentQuizScores,
+    ].slice(0, 8),
+  };
+
+  const badgeSet = new Set(previous.unlockedBadges);
+  const newlyUnlockedBadges: string[] = [];
+
+  const unlock = (badgeId: string) => {
+    if (!badgeSet.has(badgeId)) {
+      badgeSet.add(badgeId);
+      newlyUnlockedBadges.push(badgeId);
+    }
+  };
+
+  if (updated.quizzesCompleted >= 1) {
+    unlock('first-catch');
+  }
+  if (answers.length > 0 && sessionCorrect === answers.length) {
+    unlock('eagle-eye');
+  }
+  if (updated.bestStreak >= 5) {
+    unlock('streak-5');
+  }
+  if (totalInspected >= 5) {
+    unlock('clue-hunter');
+  }
+  if (updated.totalXp >= 500) {
+    unlock('cyber-sentinel');
+  }
+  if (updated.emailsAnalyzed >= 25) {
+    unlock('veteran-analyst');
+  }
+
+  updated.unlockedBadges = Array.from(badgeSet);
+
+  return { updated, newlyUnlockedBadges };
+}
