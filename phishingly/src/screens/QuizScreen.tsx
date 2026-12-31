@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { EmailInspectorCard } from '../components';
 import { AnswerRecord, DifficultyFilter, QuizEmail, QuizOption } from '../models';
 import {
+  calculateQuizResults,
   calculateXpForAnswer,
   getBadgeById,
   getQuizOptionsForEmail,
@@ -109,10 +110,14 @@ export function QuizScreen({
   };
 
   if (isFinished) {
-    const correctCount = answers.filter((a) => a.isCorrect).length;
-    const totalXp = answers.reduce((sum, a) => sum + a.xpEarned, 0);
-    const accuracy =
-      answers.length > 0 ? Math.round((correctCount / answers.length) * 100) : 0;
+    const {
+      correctCount,
+      incorrectCount,
+      totalCount,
+      percentage,
+      totalXp,
+      performanceTier,
+    } = calculateQuizResults(answers);
 
     return (
       <ScrollView
@@ -131,22 +136,22 @@ export function QuizScreen({
               styles.summaryIconWrap,
               {
                 backgroundColor:
-                  accuracy >= 80 ? theme.successSoft : theme.primarySoft,
+                  percentage >= 80 ? theme.successSoft : theme.primarySoft,
               },
             ]}
           >
             <Ionicons
-              name={accuracy >= 80 ? 'trophy' : 'shield-checkmark'}
+              name={percentage >= 80 ? 'trophy' : 'shield-checkmark'}
               size={36}
-              color={accuracy >= 80 ? theme.success : theme.primary}
+              color={percentage >= 80 ? theme.success : theme.primary}
             />
           </View>
 
           <Text style={[styles.summaryTitle, { color: theme.textPrimary }]}>
-            Quiz Complete!
+            {performanceTier}
           </Text>
           <Text style={[styles.summarySubtitle, { color: theme.textMuted }]}>
-            You spotted {correctCount} of {answers.length} emails correctly ({accuracy}%)
+            {correctCount} Correct • {incorrectCount} Incorrect • {percentage}% Accuracy ({totalCount} Questions)
           </Text>
 
           <View style={[styles.xpBadge, { backgroundColor: theme.primarySoft }]}>
@@ -579,7 +584,7 @@ export function QuizScreen({
             <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
-      )}
+      ) : null}
     </ScrollView>
   );
 }

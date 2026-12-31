@@ -155,6 +155,46 @@ export function getSecurityRank(totalXp: number): SecurityRank {
   };
 }
 
+export interface QuizResultMetrics {
+  correctCount: number;
+  incorrectCount: number;
+  totalCount: number;
+  percentage: number;
+  totalXp: number;
+  performanceTier: string;
+}
+
+export function calculateQuizResults(
+  answers: AnswerRecord[]
+): QuizResultMetrics {
+  const totalCount = answers.length;
+  const correctCount = answers.filter((a) => a.isCorrect).length;
+  const incorrectCount = totalCount - correctCount;
+  const percentage =
+    totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
+  const totalXp = answers.reduce((sum, a) => sum + a.xpEarned, 0);
+
+  let performanceTier = 'Needs Review';
+  if (percentage === 100) {
+    performanceTier = 'Perfect Score';
+  } else if (percentage >= 80) {
+    performanceTier = 'Expert Defender';
+  } else if (percentage >= 60) {
+    performanceTier = 'Sharp Analyst';
+  } else if (percentage >= 40) {
+    performanceTier = 'Developing Instincts';
+  }
+
+  return {
+    correctCount,
+    incorrectCount,
+    totalCount,
+    percentage,
+    totalXp,
+    performanceTier,
+  };
+}
+
 export function applyQuizSessionToProgress(
   previous: UserProgress,
   difficulty: DifficultyFilter,
