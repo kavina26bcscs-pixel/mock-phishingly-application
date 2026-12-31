@@ -239,6 +239,56 @@ class LocalDatabase {
     }
   }
 
+  async updateUserProfile(
+    currentEmail: string,
+    newName: string,
+    newEmail: string
+  ): Promise<PublicUser | null> {
+    await this.initialize();
+    const normalizedCurrent = currentEmail.trim().toLowerCase();
+    const normalizedNew = newEmail.trim().toLowerCase();
+    const index = this.cachedUsers.findIndex(
+      (u) => u.email.toLowerCase() === normalizedCurrent
+    );
+    if (index === -1) {
+      return null;
+    }
+
+    const updatedAccount: LocalUserAccount = {
+      ...this.cachedUsers[index],
+      name: newName.trim(),
+      email: normalizedNew,
+    };
+    const updatedUsers = [...this.cachedUsers];
+    updatedUsers[index] = updatedAccount;
+    this.cachedUsers = updatedUsers;
+
+    const publicUser: PublicUser = {
+      id: updatedAccount.id,
+      name: updatedAccount.name,
+      email: updatedAccount.email,
+      recoveryQuestion: updatedAccount.recoveryQuestion,
+      createdAtIso: updatedAccount.createdAtIso,
+    };
+
+    try {
+      await AsyncStorage.setItem(
+        DB_KEYS.AUTH_USERS,
+        JSON.stringify(this.cachedUsers)
+      );
+      if (this.cachedSession) {
+        await this.setSession({
+          ...this.cachedSession,
+          user: publicUser,
+          lastActiveAtIso: new Date().toISOString(),
+        });
+      }
+      return publicUser;
+    } catch {
+      return null;
+    }
+  }
+
   async resetAll(preserveThemeMode: 'dark' | 'light' = 'dark'): Promise<UserProgress> {
     const fresh: UserProgress = {
       ...DEFAULT_USER_PROGRESS,

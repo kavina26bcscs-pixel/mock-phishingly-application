@@ -407,6 +407,57 @@ export async function restoreLocalSession(): Promise<PublicUser | null> {
   }
 }
 
+export async function updateLocalProfile(
+  currentEmail: string,
+  newName: string,
+  newEmail: string
+): Promise<AuthResult> {
+  const trimmedName = newName.trim();
+  const trimmedEmail = newEmail.trim().toLowerCase();
+
+  if (trimmedName.length < 2) {
+    return {
+      ok: false,
+      errorCode: 'VALIDATION_ERROR',
+      error: 'Name must be at least 2 characters.',
+    };
+  }
+
+  if (!EMAIL_REGEX.test(trimmedEmail)) {
+    return {
+      ok: false,
+      errorCode: 'VALIDATION_ERROR',
+      error: 'Please enter a valid email address.',
+    };
+  }
+
+  if (trimmedEmail !== currentEmail.trim().toLowerCase()) {
+    const existing = await localDatabase.findUserByEmail(trimmedEmail);
+    if (existing) {
+      return {
+        ok: false,
+        errorCode: 'DUPLICATE_EMAIL',
+        error: 'Another local account already uses this email.',
+      };
+    }
+  }
+
+  const updated = await localDatabase.updateUserProfile(
+    currentEmail,
+    trimmedName,
+    trimmedEmail
+  );
+  if (!updated) {
+    return {
+      ok: false,
+      errorCode: 'STORAGE_ERROR',
+      error: 'Could not update local profile.',
+    };
+  }
+
+  return { ok: true, user: updated };
+}
+
 export async function signOutLocalUser(): Promise<void> {
   await localDatabase.setSession(null);
 }
