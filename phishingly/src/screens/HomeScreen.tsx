@@ -15,13 +15,14 @@ import {
   SectionCard,
   StatCard,
 } from '../components';
-import { AppTab, DifficultyFilter, UserProgress } from '../models';
+import { AppTab, DifficultyFilter, PublicUser, UserProgress } from '../models';
 import { getSecurityRank } from '../services';
 import { AppTheme } from '../theme/colors';
 
 interface HomeScreenProps {
   theme: AppTheme;
   progress: UserProgress;
+  currentUser: PublicUser | null;
   selectedDifficulty: DifficultyFilter;
   onSelectDifficulty: (difficulty: DifficultyFilter) => void;
   onStartQuiz: (difficulty: DifficultyFilter) => void;
@@ -38,6 +39,7 @@ const DIFFICULTIES: Array<{ key: DifficultyFilter; label: string; subtitle: stri
 export function HomeScreen({
   theme,
   progress,
+  currentUser,
   selectedDifficulty,
   onSelectDifficulty,
   onStartQuiz,
@@ -122,7 +124,9 @@ export function HomeScreen({
               phishingly
             </Text>
             <Text style={[styles.tagline, { color: theme.textMuted }]}>
-              Spot Phishing emails using interactive quizzes
+              {currentUser
+                ? `Welcome, ${currentUser.name} • Spot Phishing emails`
+                : 'Spot Phishing emails using interactive quizzes'}
             </Text>
           </View>
         </View>

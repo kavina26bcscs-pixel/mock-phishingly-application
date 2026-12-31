@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { BottomTabBar } from '../components';
-import { AnswerRecord, AppTab, DifficultyFilter, UserProgress } from '../models';
+import {
+  AnswerRecord,
+  AppTab,
+  DifficultyFilter,
+  PublicUser,
+  UserProgress,
+} from '../models';
 import {
   EmailExamplesScreen,
   HomeScreen,
@@ -15,6 +21,7 @@ import { AppTheme } from '../theme/colors';
 interface AppNavigatorProps {
   theme: AppTheme;
   progress: UserProgress;
+  currentUser: PublicUser | null;
   onCompleteQuiz: (
     difficulty: DifficultyFilter,
     answers: AnswerRecord[]
@@ -22,15 +29,20 @@ interface AppNavigatorProps {
   onToggleTheme: () => void;
   onResetProgress: () => void;
   onReplayOnboarding: () => void;
+  onOpenRegister: () => void;
+  onSignOut: () => void;
 }
 
 export function AppNavigator({
   theme,
   progress,
+  currentUser,
   onCompleteQuiz,
   onToggleTheme,
   onResetProgress,
   onReplayOnboarding,
+  onOpenRegister,
+  onSignOut,
 }: AppNavigatorProps) {
   const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [selectedDifficulty, setSelectedDifficulty] =
@@ -50,6 +62,7 @@ export function AppNavigator({
           <HomeScreen
             theme={theme}
             progress={progress}
+            currentUser={currentUser}
             selectedDifficulty={selectedDifficulty}
             onSelectDifficulty={setSelectedDifficulty}
             onStartQuiz={handleStartQuiz}
@@ -86,9 +99,12 @@ export function AppNavigator({
           <ProfileScreen
             theme={theme}
             progress={progress}
+            currentUser={currentUser}
             onToggleTheme={onToggleTheme}
             onResetProgress={onResetProgress}
             onReplayOnboarding={onReplayOnboarding}
+            onOpenRegister={onOpenRegister}
+            onSignOut={onSignOut}
           />
         ) : null}
       </View>

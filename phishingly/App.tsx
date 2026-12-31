@@ -3,20 +3,31 @@ import { StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { DEFAULT_USER_PROGRESS, localDatabase } from './src/database';
-import { AnswerRecord, DifficultyFilter, UserProgress } from './src/models';
+import {
+  AnswerRecord,
+  DifficultyFilter,
+  PublicUser,
+  UserProgress,
+} from './src/models';
 import { AppNavigator } from './src/navigation';
-import { OnboardingScreen, SplashScreen } from './src/screens';
-import { applyQuizSessionToProgress } from './src/services';
+import { OnboardingScreen, RegisterScreen, SplashScreen } from './src/screens';
+import { applyQuizSessionToProgress, signOutLocalUser } from './src/services';
 import { DARK_THEME, LIGHT_THEME } from './src/theme/colors';
 
 export default function App() {
   const [progress, setProgress] = useState<UserProgress>(DEFAULT_USER_PROGRESS);
+  const [currentUser, setCurrentUser] = useState<PublicUser | null>(null);
+  const [authSkipped, setAuthSkipped] = useState(false);
   const [isDataReady, setIsDataReady] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
 
   useEffect(() => {
-    localDatabase.getUserProgress().then((loaded) => {
-      setProgress(loaded);
+    Promise.all([
+      localDatabase.getUserProgress(),
+      localDatabase.getCurrentUser(),
+    ]).then(([loadedProgress, loadedUser]) => {
+      setProgress(loadedProgress);
+      setCurrentUser(loadedUser);
       setIsDataReady(true);
     });
   }, []);
@@ -37,6 +48,21 @@ export default function App() {
       ...prev,
       hasCompletedOnboarding: false,
     }));
+  };
+
+  const handleRegistered = (user: PublicUser) => {
+    setCurrentUser(user);
+    setAuthSkipped(false);
+  };
+
+  const handleSignOut = () => {
+    setCurrentUser(null);
+    setAuthSkipped(false);
+    void signOutLocalUser();
+  };
+
+  const handleOpenRegister = () => {
+    setAuthSkipped(false);
   };
 
   const handleCompleteQuiz = (
@@ -65,6 +91,18 @@ export default function App() {
     });
   };
 
+  const shouldShowOnboarding =
+    isDataReady && !progress.hasCompletedOnboarding;
+  const shouldShowRegister =
+    isDataReady &&
+    progress.hasCompletedOnboarding &&
+    !currentUser &&
+    !authSkipped;
+  const shouldShowApp =
+    isDataReady &&
+    progress.hasCompletedOnboarding &&
+    (Boolean(currentUser) || authSkipped);
+
   return (
     <SafeAreaProvider>
       <SafeAreaView
@@ -78,21 +116,32 @@ export default function App() {
           style={showSplash || theme.mode === 'dark' ? 'light' : 'dark'}
         />
 
-        {isDataReady && !progress.hasCompletedOnboarding ? (
+        {shouldShowOnboarding ? (
           <OnboardingScreen
             theme={theme}
             onComplete={handleCompleteOnboarding}
           />
         ) : null}
 
-        {isDataReady && progress.hasCompletedOnboarding ? (
+        {shouldShowRegister ? (
+          <RegisterScreen
+            theme={theme}
+            onRegistered={handleRegistered}
+            onContinueAsGuest={() => setAuthSkipped(true)}
+          />
+        ) : null}
+
+        {shouldShowApp ? (
           <AppNavigator
             theme={theme}
             progress={progress}
+            currentUser={currentUser}
             onCompleteQuiz={handleCompleteQuiz}
             onToggleTheme={handleToggleTheme}
             onResetProgress={handleResetProgress}
             onReplayOnboarding={handleReplayOnboarding}
+            onOpenRegister={handleOpenRegister}
+            onSignOut={handleSignOut}
           />
         ) : null}
 

@@ -10,24 +10,30 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ProgressBar, SectionCard, StatCard } from '../components';
-import { UserProgress } from '../models';
+import { PublicUser, UserProgress } from '../models';
 import { getAllBadges, getSecurityRank } from '../services';
 import { AppTheme } from '../theme/colors';
 
 interface ProfileScreenProps {
   theme: AppTheme;
   progress: UserProgress;
+  currentUser: PublicUser | null;
   onToggleTheme: () => void;
   onResetProgress: () => void;
   onReplayOnboarding: () => void;
+  onOpenRegister: () => void;
+  onSignOut: () => void;
 }
 
 export function ProfileScreen({
   theme,
   progress,
+  currentUser,
   onToggleTheme,
   onResetProgress,
   onReplayOnboarding,
+  onOpenRegister,
+  onSignOut,
 }: ProfileScreenProps) {
   const rank = getSecurityRank(progress.totalXp);
   const allBadges = getAllBadges();
@@ -72,10 +78,11 @@ export function ProfileScreen({
           </View>
           <View style={styles.rankMeta}>
             <Text style={[styles.rankTitle, { color: theme.textPrimary }]}>
-              {rank.title}
+              {currentUser ? currentUser.name : rank.title}
             </Text>
             <Text style={[styles.rankSub, { color: theme.textMuted }]}>
-              {progress.totalXp} XP • {progress.quizzesCompleted} quizzes completed
+              {currentUser ? `${currentUser.email} • ` : ''}
+              {rank.title} ({progress.totalXp} XP)
             </Text>
           </View>
         </View>
@@ -227,6 +234,24 @@ export function ProfileScreen({
             thumbColor="#FFFFFF"
           />
         </View>
+
+        <TouchableOpacity
+          style={[
+            styles.replayBtn,
+            { backgroundColor: theme.primarySoft, borderColor: theme.primary },
+          ]}
+          onPress={currentUser ? onSignOut : onOpenRegister}
+          activeOpacity={0.8}
+        >
+          <Ionicons
+            name={currentUser ? 'log-out-outline' : 'person-add-outline'}
+            size={16}
+            color={theme.primary}
+          />
+          <Text style={[styles.replayBtnText, { color: theme.primary }]}>
+            {currentUser ? 'Sign Out of Local Account' : 'Create Local Account'}
+          </Text>
+        </TouchableOpacity>
 
         <TouchableOpacity
           style={[
