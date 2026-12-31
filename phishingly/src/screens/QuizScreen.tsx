@@ -1,9 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { EmailInspectorCard, PrimaryButton, ProgressBar } from '../components';
-import { AnswerRecord, DifficultyFilter, QuizEmail } from '../models';
-import { calculateXpForAnswer, getBadgeById, selectQuizEmails } from '../services';
+import { EmailInspectorCard } from '../components';
+import { AnswerRecord, DifficultyFilter, QuizEmail, QuizOption } from '../models';
+import {
+  calculateXpForAnswer,
+  getBadgeById,
+  getQuizOptionsForEmail,
+  selectQuizEmails,
+} from '../services';
 import { AppTheme } from '../theme/colors';
 
 interface QuizScreenProps {
@@ -30,6 +35,7 @@ export function QuizScreen({
   const [currentIndex, setCurrentIndex] = useState(0);
   const [inspectedAreas, setInspectedAreas] = useState<string[]>([]);
   const [currentAnswer, setCurrentAnswer] = useState<AnswerRecord | null>(null);
+  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [answers, setAnswers] = useState<AnswerRecord[]>([]);
   const [newlyUnlockedBadges, setNewlyUnlockedBadges] = useState<string[]>([]);
   const [isFinished, setIsFinished] = useState(false);
@@ -39,6 +45,7 @@ export function QuizScreen({
     setCurrentIndex(0);
     setInspectedAreas([]);
     setCurrentAnswer(null);
+    setSelectedOptionId(null);
     setAnswers([]);
     setNewlyUnlockedBadges([]);
     setIsFinished(false);
@@ -49,6 +56,10 @@ export function QuizScreen({
   }, [difficulty, sessionTrigger]);
 
   const currentEmail = emails[currentIndex];
+  const currentOptions = useMemo(
+    () => (currentEmail ? getQuizOptionsForEmail(currentEmail) : []),
+    [currentEmail]
+  );
 
   const handleInspectArea = (area: 'sender' | 'link' | 'attachment') => {
     if (currentAnswer) {
@@ -57,11 +68,11 @@ export function QuizScreen({
     setInspectedAreas((prev) => (prev.includes(area) ? prev : [...prev, area]));
   };
 
-  const handleSubmitVerdict = (userGuessedPhishing: boolean) => {
+  const handleSelectOption = (option: QuizOption) => {
     if (!currentEmail || currentAnswer) {
       return;
     }
-    const isCorrect = userGuessedPhishing === currentEmail.isPhishing;
+    const isCorrect = option.isCorrect;
     const xpEarned = calculateXpForAnswer(
       currentEmail.difficulty,
       isCorrect,
@@ -73,12 +84,13 @@ export function QuizScreen({
       category: currentEmail.category,
       difficulty: currentEmail.difficulty,
       isPhishing: currentEmail.isPhishing,
-      userGuessedPhishing,
+      userGuessedPhishing: option.label.startsWith('Phishing'),
       isCorrect,
       inspectedClueCount: inspectedAreas.length,
       xpEarned,
     };
 
+    setSelectedOptionId(option.id);
     setCurrentAnswer(record);
     setAnswers((prev) => [...prev, record]);
   };
@@ -88,6 +100,7 @@ export function QuizScreen({
       setCurrentIndex((prev) => prev + 1);
       setInspectedAreas([]);
       setCurrentAnswer(null);
+      setSelectedOptionId(null);
     } else {
       const unlocked = onCompleteQuiz(difficulty, answers);
       setNewlyUnlockedBadges(unlocked);
@@ -405,40 +418,46 @@ export function QuizScreen({
         showFeedback={Boolean(currentAnswer)}
       />
 
-      {/* Decision Buttons or Educational Feedback */}
+      {/* 4-Option Multiple Choice */}
       {!currentAnswer ? (
         <View style={styles.verdictSection}>
           <Text style={[styles.promptText, { color: theme.textMuted }]}>
-            Tip: Tap the sender header or any link/attachment to inspect it for bonus XP.
+            Choose the best classification (tap headers/links above for bonus XP):
           </Text>
-          <View style={styles.verdictRow}>
-            <TouchableOpacity
-              style={[
-                styles.verdictBtn,
-                { backgroundColor: theme.successSoft, borderColor: theme.success },
-              ]}
-              onPress={() => handleSubmitVerdict(false)}
-              activeOpacity={0.85}
-            >
-              <Ionicons name="shield-checkmark" size={20} color={theme.success} />
-              <Text style={[styles.verdictBtnText, { color: theme.success }]}>
-                Legitimate
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.verdictBtn,
-                { backgroundColor: theme.dangerSoft, borderColor: theme.danger },
-              ]}
-              onPress={() => handleSubmitVerdict(true)}
-              activeOpacity={0.85}
-            >
-              <Ionicons name="warning" size={20} color={theme.danger} />
-              <Text style={[styles.verdictBtnText, { color: theme.danger }]}>
-                Phishing
-              </Text>
-            </TouchableOpacity>
+          <View style={styles.optionsList}>
+            {currentOptions.map((option, idx) => {
+              const letter = ['A', 'B', 'C', 'D'][idx] ?? '?';
+              return (
+                <TouchableOpacity
+                  key={option.id}
+                  style={[
+                    styles.optionCard,
+                    {
+                      backgroundColor: theme.surface,
+                      borderColor: theme.border,
+                    },
+                  ]}
+                  onPress={() => handleSelectOption(option)}
+                  activeOpacity={0.82}
+                >
+                  <View
+                    style={[
+                      styles.optionLetterBadge,
+                      { backgroundColor: theme.primarySoft },
+                    ]}
+                  >
+                    <Text style={[styles.optionLetter, { color: theme.primary }]}>
+                      {letter}
+                    </Text>
+                  </View>
+                  <Text
+                    style={[styles.optionLabel, { color: theme.textPrimary }]}
+                  >
+                    {option.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
       ) : (
@@ -595,23 +614,32 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textAlign: 'center',
   },
-  verdictRow: {
-    flexDirection: 'row',
-    gap: 12,
+  optionsList: {
+    gap: 10,
   },
-  verdictBtn: {
-    flex: 1,
+  optionCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 15,
+    gap: 12,
+    padding: 13,
     borderRadius: 14,
     borderWidth: 1.5,
   },
-  verdictBtnText: {
-    fontSize: 15,
+  optionLetterBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  optionLetter: {
+    fontSize: 13,
     fontWeight: '800',
+  },
+  optionLabel: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '700',
   },
   feedbackCard: {
     borderRadius: 16,
