@@ -418,49 +418,83 @@ export function QuizScreen({
         showFeedback={Boolean(currentAnswer)}
       />
 
-      {/* 4-Option Multiple Choice */}
-      {!currentAnswer ? (
-        <View style={styles.verdictSection}>
-          <Text style={[styles.promptText, { color: theme.textMuted }]}>
-            Choose the best classification (tap headers/links above for bonus XP):
-          </Text>
-          <View style={styles.optionsList}>
-            {currentOptions.map((option, idx) => {
-              const letter = ['A', 'B', 'C', 'D'][idx] ?? '?';
-              return (
-                <TouchableOpacity
-                  key={option.id}
+      {/* 4-Option Multiple Choice with Instant Validation */}
+      <View style={styles.verdictSection}>
+        <Text style={[styles.promptText, { color: theme.textMuted }]}>
+          {currentAnswer
+            ? 'Instant Answer Validation:'
+            : 'Choose the best classification (tap headers/links above for bonus XP):'}
+        </Text>
+        <View style={styles.optionsList}>
+          {currentOptions.map((option, idx) => {
+            const letter = ['A', 'B', 'C', 'D'][idx] ?? '?';
+            const isSelected = selectedOptionId === option.id;
+            const isRevealed = Boolean(currentAnswer);
+
+            let cardBg = theme.surface;
+            let cardBorder = theme.border;
+            let badgeBg = theme.primarySoft;
+            let badgeColor = theme.primary;
+            let statusIcon: keyof typeof Ionicons.glyphMap | null = null;
+            let statusColor = theme.textMuted;
+
+            if (isRevealed) {
+              if (option.isCorrect) {
+                cardBg = theme.successSoft;
+                cardBorder = theme.success;
+                badgeBg = theme.success;
+                badgeColor = '#FFFFFF';
+                statusIcon = 'checkmark-circle';
+                statusColor = theme.success;
+              } else if (isSelected) {
+                cardBg = theme.dangerSoft;
+                cardBorder = theme.danger;
+                badgeBg = theme.danger;
+                badgeColor = '#FFFFFF';
+                statusIcon = 'close-circle';
+                statusColor = theme.danger;
+              }
+            }
+
+            return (
+              <TouchableOpacity
+                key={option.id}
+                style={[
+                  styles.optionCard,
+                  {
+                    backgroundColor: cardBg,
+                    borderColor: cardBorder,
+                  },
+                ]}
+                onPress={() => handleSelectOption(option)}
+                disabled={isRevealed}
+                activeOpacity={0.82}
+              >
+                <View
                   style={[
-                    styles.optionCard,
-                    {
-                      backgroundColor: theme.surface,
-                      borderColor: theme.border,
-                    },
+                    styles.optionLetterBadge,
+                    { backgroundColor: badgeBg },
                   ]}
-                  onPress={() => handleSelectOption(option)}
-                  activeOpacity={0.82}
                 >
-                  <View
-                    style={[
-                      styles.optionLetterBadge,
-                      { backgroundColor: theme.primarySoft },
-                    ]}
-                  >
-                    <Text style={[styles.optionLetter, { color: theme.primary }]}>
-                      {letter}
-                    </Text>
-                  </View>
-                  <Text
-                    style={[styles.optionLabel, { color: theme.textPrimary }]}
-                  >
-                    {option.label}
+                  <Text style={[styles.optionLetter, { color: badgeColor }]}>
+                    {letter}
                   </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+                </View>
+                <Text
+                  style={[styles.optionLabel, { color: theme.textPrimary }]}
+                >
+                  {option.label}
+                </Text>
+                {statusIcon ? (
+                  <Ionicons name={statusIcon} size={20} color={statusColor} />
+                ) : null}
+              </TouchableOpacity>
+            );
+          })}
         </View>
-      ) : (
+      </View>
+
+      {currentAnswer ? (
         <View
           style={[
             styles.feedbackCard,

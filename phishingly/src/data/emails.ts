@@ -1,6 +1,7 @@
 import { QuizEmail } from '../models';
+import { EXTRA_QUIZ_EMAILS } from './extraEmails';
 
-export const QUIZ_EMAILS: QuizEmail[] = [
+const BASE_QUIZ_EMAILS: QuizEmail[] = [
   {
     id: 'email-01',
     difficulty: 'beginner',
@@ -573,4 +574,9 @@ export const QUIZ_EMAILS: QuizEmail[] = [
       'This is a legitimate collaboration invite. The sender domain is authentic and the link destination matches the displayed figma.com URL exactly.',
     proTip: 'Even when an email looks legitimate, verifying that the actual URL matches the official domain is a great habit.',
   },
+];
+
+export const QUIZ_EMAILS: QuizEmail[] = [
+  ...BASE_QUIZ_EMAILS,
+  ...EXTRA_QUIZ_EMAILS,
 ];
