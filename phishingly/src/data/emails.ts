@@ -375,7 +375,7 @@ const BASE_QUIZ_EMAILS: QuizEmail[] = [
   },
   {
     id: 'email-10',
-    difficulty: 'expert',
+    difficulty: 'advanced',
     category: 'Spoofed Domain',
     isPhishing: true,
     senderName: 'DocuSign Electronic Signature',
@@ -416,7 +416,7 @@ const BASE_QUIZ_EMAILS: QuizEmail[] = [
   },
   {
     id: 'email-11',
-    difficulty: 'expert',
+    difficulty: 'advanced',
     category: 'Legitimate',
     isPhishing: false,
     senderName: 'Internal IT Operations',
@@ -452,7 +452,7 @@ const BASE_QUIZ_EMAILS: QuizEmail[] = [
   },
   {
     id: 'email-12',
-    difficulty: 'expert',
+    difficulty: 'advanced',
     category: 'OAuth & MFA Fatigue',
     isPhishing: true,
     senderName: 'IT Helpdesk Support',
@@ -493,7 +493,7 @@ const BASE_QUIZ_EMAILS: QuizEmail[] = [
   },
   {
     id: 'email-13',
-    difficulty: 'expert',
+    difficulty: 'advanced',
     category: 'Malicious Attachment',
     isPhishing: true,
     senderName: 'Cloud Storage Quota',

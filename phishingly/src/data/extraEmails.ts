@@ -245,7 +245,7 @@ export const EXTRA_QUIZ_EMAILS: QuizEmail[] = [
   },
   {
     id: 'email-23',
-    difficulty: 'expert',
+    difficulty: 'advanced',
     category: 'Email Spoofing',
     isPhishing: true,
     senderName: 'IRS Tax Refund',
@@ -309,7 +309,7 @@ export const EXTRA_QUIZ_EMAILS: QuizEmail[] = [
   },
   {
     id: 'email-25',
-    difficulty: 'expert',
+    difficulty: 'advanced',
     category: 'Fake Attachments',
     isPhishing: true,
     senderName: 'HR Payroll',
@@ -465,7 +465,7 @@ export const EXTRA_QUIZ_EMAILS: QuizEmail[] = [
   },
   {
     id: 'email-30',
-    difficulty: 'expert',
+    difficulty: 'advanced',
     category: 'Social Engineering',
     isPhishing: true,
     senderName: 'Vendor Billing — CloudHost',
@@ -552,7 +552,7 @@ export const EXTRA_QUIZ_EMAILS: QuizEmail[] = [
   },
   {
     id: 'email-33',
-    difficulty: 'expert',
+    difficulty: 'advanced',
     category: 'OAuth & MFA Fatigue',
     isPhishing: true,
     senderName: 'Okta Verify',
@@ -708,7 +708,7 @@ export const EXTRA_QUIZ_EMAILS: QuizEmail[] = [
   },
   {
     id: 'email-38',
-    difficulty: 'expert',
+    difficulty: 'advanced',
     category: 'Email Spoofing',
     isPhishing: true,
     senderName: 'Cloudflare Security',
@@ -858,7 +858,7 @@ export const EXTRA_QUIZ_EMAILS: QuizEmail[] = [
   },
   {
     id: 'email-43',
-    difficulty: 'expert',
+    difficulty: 'advanced',
     category: 'Legitimate',
     isPhishing: false,
     senderName: 'Atlassian Jira',
@@ -1009,7 +1009,7 @@ export const EXTRA_QUIZ_EMAILS: QuizEmail[] = [
   },
   {
     id: 'email-48',
-    difficulty: 'expert',
+    difficulty: 'advanced',
     category: 'Social Engineering',
     isPhishing: true,
     senderName: 'HR Recruiting',
@@ -1132,7 +1132,7 @@ export const EXTRA_QUIZ_EMAILS: QuizEmail[] = [
   },
   {
     id: 'email-52',
-    difficulty: 'expert',
+    difficulty: 'advanced',
     category: 'OAuth & MFA Fatigue',
     isPhishing: true,
     senderName: 'GitHub OAuth',
