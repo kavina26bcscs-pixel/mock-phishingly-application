@@ -1,21 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { DEFAULT_USER_PROGRESS, localDatabase } from './src/database';
 import { AnswerRecord, DifficultyFilter, UserProgress } from './src/models';
 import { AppNavigator } from './src/navigation';
+import { SplashScreen } from './src/screens';
 import { applyQuizSessionToProgress } from './src/services';
 import { DARK_THEME, LIGHT_THEME } from './src/theme/colors';
 
 export default function App() {
   const [progress, setProgress] = useState<UserProgress>(DEFAULT_USER_PROGRESS);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [isDataReady, setIsDataReady] = useState(false);
+  const [showSplash, setShowSplash] = useState(true);
 
   useEffect(() => {
     localDatabase.getUserProgress().then((loaded) => {
       setProgress(loaded);
-      setIsLoaded(true);
+      setIsDataReady(true);
     });
   }, []);
 
@@ -47,35 +49,34 @@ export default function App() {
     });
   };
 
-  if (!isLoaded) {
-    return (
-      <SafeAreaProvider>
-        <View
-          style={[
-            styles.loadingContainer,
-            { backgroundColor: DARK_THEME.background },
-          ]}
-        >
-          <ActivityIndicator size="large" color={DARK_THEME.primary} />
-        </View>
-      </SafeAreaProvider>
-    );
-  }
-
   return (
     <SafeAreaProvider>
       <SafeAreaView
-        style={[styles.safeArea, { backgroundColor: theme.background }]}
+        style={[
+          styles.safeArea,
+          { backgroundColor: showSplash ? '#070D19' : theme.background },
+        ]}
         edges={['top', 'bottom']}
       >
-        <StatusBar style={theme.mode === 'dark' ? 'light' : 'dark'} />
-        <AppNavigator
-          theme={theme}
-          progress={progress}
-          onCompleteQuiz={handleCompleteQuiz}
-          onToggleTheme={handleToggleTheme}
-          onResetProgress={handleResetProgress}
+        <StatusBar
+          style={showSplash || theme.mode === 'dark' ? 'light' : 'dark'}
         />
+        {isDataReady ? (
+          <AppNavigator
+            theme={theme}
+            progress={progress}
+            onCompleteQuiz={handleCompleteQuiz}
+            onToggleTheme={handleToggleTheme}
+            onResetProgress={handleResetProgress}
+          />
+        ) : null}
+
+        {showSplash ? (
+          <SplashScreen
+            isDataReady={isDataReady}
+            onFinish={() => setShowSplash(false)}
+          />
+        ) : null}
       </SafeAreaView>
     </SafeAreaProvider>
   );
@@ -84,10 +85,5 @@ export default function App() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-  },
-  loadingContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

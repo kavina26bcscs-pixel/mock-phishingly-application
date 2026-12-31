@@ -1,7 +1,7 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { PrimaryButton, ProgressBar, SectionCard, StatCard } from '../components';
+import { PhishinglyLogo, PrimaryButton, ProgressBar, SectionCard, StatCard } from '../components';
 import { DifficultyFilter, UserProgress } from '../models';
 import { getSecurityRank } from '../services';
 import { AppTheme } from '../theme/colors';
@@ -45,9 +45,7 @@ export function HomeScreen({
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.brandRow}>
-          <View style={[styles.logoIcon, { backgroundColor: theme.primarySoft }]}>
-            <Ionicons name="shield-checkmark" size={24} color={theme.primary} />
-          </View>
+          <PhishinglyLogo size={48} />
           <View>
             <Text style={[styles.appName, { color: theme.textPrimary }]}>phishingly</Text>
             <Text style={[styles.tagline, { color: theme.textMuted }]}>
