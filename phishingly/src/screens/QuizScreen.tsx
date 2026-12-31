@@ -80,8 +80,17 @@ export function QuizScreen({
       inspectedAreas.length
     );
 
+    const correctOption = currentOptions.find((o) => o.isCorrect);
     const record: AnswerRecord = {
       emailId: currentEmail.id,
+      subject: currentEmail.subject,
+      selectedOptionLabel: option.label,
+      correctOptionLabel:
+        correctOption?.label ??
+        (currentEmail.isPhishing
+          ? `Phishing — ${currentEmail.category}`
+          : 'Legitimate — Verified Official Email'),
+      explanation: currentEmail.explanation,
       category: currentEmail.category,
       difficulty: currentEmail.difficulty,
       isPhishing: currentEmail.isPhishing,
@@ -201,26 +210,41 @@ export function QuizScreen({
           ]}
         >
           <Text style={[styles.reviewTitle, { color: theme.textPrimary }]}>
-            Session Breakdown
+            Quiz Review
           </Text>
           {answers.map((ans, idx) => (
             <View
               key={`${ans.emailId}-${idx}`}
               style={[styles.reviewRow, { borderBottomColor: theme.border }]}
             >
-              <Ionicons
-                name={ans.isCorrect ? 'checkmark-circle' : 'close-circle'}
-                size={20}
-                color={ans.isCorrect ? theme.success : theme.danger}
-              />
-              <View style={styles.reviewMeta}>
+              <View style={styles.reviewHeaderRow}>
+                <Ionicons
+                  name={ans.isCorrect ? 'checkmark-circle' : 'close-circle'}
+                  size={20}
+                  color={ans.isCorrect ? theme.success : theme.danger}
+                />
                 <Text style={[styles.reviewCategory, { color: theme.textPrimary }]}>
-                  Email {idx + 1}: {ans.category}
-                </Text>
-                <Text style={[styles.reviewDetail, { color: theme.textMuted }]}>
-                  Actual: {ans.isPhishing ? 'Phishing' : 'Legitimate'} • +{ans.xpEarned} XP
+                  Q{idx + 1}: {ans.subject ?? ans.category}
                 </Text>
               </View>
+              <Text
+                style={[
+                  styles.reviewDetail,
+                  { color: ans.isCorrect ? theme.success : theme.danger },
+                ]}
+              >
+                Your Answer: {ans.selectedOptionLabel ?? (ans.userGuessedPhishing ? 'Phishing' : 'Legitimate')}
+              </Text>
+              {!ans.isCorrect && ans.correctOptionLabel ? (
+                <Text style={[styles.reviewDetail, { color: theme.success }]}>
+                  Correct Answer: {ans.correctOptionLabel}
+                </Text>
+              ) : null}
+              {ans.explanation ? (
+                <Text style={[styles.reviewExplanation, { color: theme.textMuted }]}>
+                  {ans.explanation}
+                </Text>
+              ) : null}
             </View>
           ))}
         </View>
@@ -840,21 +864,27 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   reviewRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 8,
+    gap: 5,
+    paddingVertical: 10,
     borderBottomWidth: 1,
   },
-  reviewMeta: {
-    flex: 1,
+  reviewHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   reviewCategory: {
+    flex: 1,
     fontSize: 13,
     fontWeight: '700',
   },
   reviewDetail: {
     fontSize: 12,
+    fontWeight: '600',
+  },
+  reviewExplanation: {
+    fontSize: 12,
+    lineHeight: 17,
   },
   summaryActions: {
     gap: 10,

@@ -1,4 +1,4 @@
-import { QuizEmail } from '../models';
+import { Difficulty, QuizEmail } from '../models';
 import { EXTRA_QUIZ_EMAILS } from './extraEmails';
 
 const BASE_QUIZ_EMAILS: QuizEmail[] = [
@@ -580,3 +580,21 @@ export const QUIZ_EMAILS: QuizEmail[] = [
   ...BASE_QUIZ_EMAILS,
   ...EXTRA_QUIZ_EMAILS,
 ];
+
+export const BEGINNER_QUIZ_EMAILS: QuizEmail[] = QUIZ_EMAILS.filter(
+  (email) => email.difficulty === 'beginner'
+);
+
+export const INTERMEDIATE_QUIZ_EMAILS: QuizEmail[] = QUIZ_EMAILS.filter(
+  (email) => email.difficulty === 'intermediate'
+);
+
+export const ADVANCED_QUIZ_EMAILS: QuizEmail[] = QUIZ_EMAILS.filter(
+  (email) => email.difficulty === 'advanced'
+);
+
+export const QUESTION_COLLECTIONS: Record<Difficulty, QuizEmail[]> = {
+  beginner: BEGINNER_QUIZ_EMAILS,
+  intermediate: INTERMEDIATE_QUIZ_EMAILS,
+  advanced: ADVANCED_QUIZ_EMAILS,
+};

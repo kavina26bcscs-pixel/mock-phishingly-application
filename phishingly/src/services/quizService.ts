@@ -1,4 +1,4 @@
-import { QUIZ_EMAILS } from '../data/emails';
+import { QUESTION_COLLECTIONS, QUIZ_EMAILS } from '../data/emails';
 import { localDatabase } from '../database';
 import {
   AnswerRecord,
@@ -101,9 +101,7 @@ export function selectQuizEmails(
   sourceEmails: QuizEmail[] = QUIZ_EMAILS
 ): QuizEmail[] {
   const pool =
-    difficulty === 'mixed'
-      ? sourceEmails
-      : sourceEmails.filter((email) => email.difficulty === difficulty);
+    difficulty === 'mixed' ? sourceEmails : QUESTION_COLLECTIONS[difficulty];
 
   const selectedPool = pool.length >= count ? pool : sourceEmails;
   return shuffleArray(selectedPool).slice(0, Math.min(count, selectedPool.length));
@@ -120,7 +118,7 @@ export function calculateXpForAnswer(
   const baseByDifficulty: Record<Difficulty, number> = {
     beginner: 30,
     intermediate: 45,
-    expert: 65,
+    advanced: 65,
   };
   const inspectionBonus = Math.min(inspectedClueCount, 3) * 5;
   return baseByDifficulty[difficulty] + inspectionBonus;

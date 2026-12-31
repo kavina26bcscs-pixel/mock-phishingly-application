@@ -2,6 +2,10 @@ import { Difficulty, DifficultyFilter, PhishingCategory } from './email';
 
 export interface AnswerRecord {
   emailId: string;
+  subject?: string;
+  selectedOptionLabel?: string;
+  correctOptionLabel?: string;
+  explanation?: string;
   category: PhishingCategory;
   difficulty: Difficulty;
   isPhishing: boolean;

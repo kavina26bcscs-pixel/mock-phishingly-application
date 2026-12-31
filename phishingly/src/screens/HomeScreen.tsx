@@ -30,10 +30,10 @@ interface HomeScreenProps {
 }
 
 const DIFFICULTIES: Array<{ key: DifficultyFilter; label: string; subtitle: string }> = [
-  { key: 'mixed', label: 'Mixed', subtitle: 'All levels' },
+  { key: 'mixed', label: 'Mixed', subtitle: 'All 52 emails' },
   { key: 'beginner', label: 'Beginner', subtitle: 'Obvious clues' },
   { key: 'intermediate', label: 'Intermediate', subtitle: 'Subtle tricks' },
-  { key: 'expert', label: 'Expert', subtitle: 'Targeted attacks' },
+  { key: 'advanced', label: 'Advanced', subtitle: 'Targeted attacks' },
 ];
 
 export function HomeScreen({
