@@ -17,7 +17,11 @@ import {
   RegisterScreen,
   SplashScreen,
 } from './src/screens';
-import { applyQuizSessionToProgress, signOutLocalUser } from './src/services';
+import {
+  applyQuizSessionToProgress,
+  restoreLocalSession,
+  signOutLocalUser,
+} from './src/services';
 import { DARK_THEME, LIGHT_THEME } from './src/theme/colors';
 
 export default function App() {
@@ -33,11 +37,11 @@ export default function App() {
   useEffect(() => {
     Promise.all([
       localDatabase.getUserProgress(),
-      localDatabase.getCurrentUser(),
+      restoreLocalSession(),
       localDatabase.getUsers(),
-    ]).then(([loadedProgress, loadedUser, existingUsers]) => {
+    ]).then(([loadedProgress, restoredUser, existingUsers]) => {
       setProgress(loadedProgress);
-      setCurrentUser(loadedUser);
+      setCurrentUser(restoredUser);
       setAuthMode(existingUsers.length > 0 ? 'login' : 'register');
       setIsDataReady(true);
     });
@@ -67,10 +71,11 @@ export default function App() {
   };
 
   const handleSignOut = () => {
-    setCurrentUser(null);
-    setAuthMode('login');
-    setAuthSkipped(false);
-    void signOutLocalUser();
+    void signOutLocalUser().then(() => {
+      setCurrentUser(null);
+      setAuthMode('login');
+      setAuthSkipped(false);
+    });
   };
 
   const handleOpenRegister = () => {

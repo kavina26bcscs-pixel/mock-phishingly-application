@@ -1,6 +1,7 @@
 import { localDatabase } from '../database';
 import {
   AuthResult,
+  LocalSession,
   LocalUserAccount,
   LoginFieldErrors,
   LoginInput,
@@ -137,7 +138,7 @@ export async function registerLocalUser(
       recoveryQuestion: account.recoveryQuestion,
       createdAtIso: account.createdAtIso,
     };
-    await localDatabase.setCurrentUser(publicUser);
+    await localDatabase.setSession(createLocalSession(publicUser));
 
     return { ok: true, user: publicUser };
   } catch {
@@ -202,7 +203,7 @@ export async function loginLocalUser(input: LoginInput): Promise<AuthResult> {
       recoveryQuestion: account.recoveryQuestion,
       createdAtIso: account.createdAtIso,
     };
-    await localDatabase.setCurrentUser(publicUser);
+    await localDatabase.setSession(createLocalSession(publicUser));
 
     return { ok: true, user: publicUser };
   } catch {
@@ -358,6 +359,54 @@ export async function resetLocalPassword(
   }
 }
 
+function createLocalSession(user: PublicUser): LocalSession {
+  const nowIso = new Date().toISOString();
+  const token = hashLocalPassword(
+    `${user.id}:${nowIso}:${Math.random()}`,
+    user.email
+  );
+  return {
+    user,
+    sessionToken: token,
+    issuedAtIso: nowIso,
+    lastActiveAtIso: nowIso,
+  };
+}
+
+export async function restoreLocalSession(): Promise<PublicUser | null> {
+  try {
+    const session = await localDatabase.getSession();
+    if (session?.user) {
+      const account = await localDatabase.findUserByEmail(session.user.email);
+      if (!account) {
+        await localDatabase.setSession(null);
+        return null;
+      }
+      await localDatabase.setSession({
+        ...session,
+        lastActiveAtIso: new Date().toISOString(),
+      });
+      return session.user;
+    }
+
+    const legacyUser = await localDatabase.getCurrentUser();
+    if (legacyUser) {
+      const account = await localDatabase.findUserByEmail(legacyUser.email);
+      if (!account) {
+        await localDatabase.setSession(null);
+        return null;
+      }
+      const migrated = createLocalSession(legacyUser);
+      await localDatabase.setSession(migrated);
+      return legacyUser;
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export async function signOutLocalUser(): Promise<void> {
-  await localDatabase.setCurrentUser(null);
+  await localDatabase.setSession(null);
 }

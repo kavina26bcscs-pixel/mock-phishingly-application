@@ -8,6 +8,7 @@ export const DB_KEYS = {
   QUIZ_HISTORY: 'phishingly_quiz_history_v1',
   AUTH_USERS: 'phishingly_auth_users_v1',
   CURRENT_USER: 'phishingly_current_user_v1',
+  AUTH_SESSION: 'phishingly_auth_session_v1',
 } as const;
 
 export const DEFAULT_USER_PROGRESS: UserProgress = {

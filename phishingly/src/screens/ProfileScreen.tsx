@@ -55,6 +55,17 @@ export function ProfileScreen({
     );
   };
 
+  const confirmSignOut = () => {
+    Alert.alert(
+      'Sign Out?',
+      'Your local session will be cleared. You can sign back in anytime with your email and password.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Sign Out', style: 'destructive', onPress: onSignOut },
+      ]
+    );
+  };
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: theme.background }]}
@@ -240,7 +251,7 @@ export function ProfileScreen({
             styles.replayBtn,
             { backgroundColor: theme.primarySoft, borderColor: theme.primary },
           ]}
-          onPress={currentUser ? onSignOut : onOpenRegister}
+          onPress={currentUser ? confirmSignOut : onOpenRegister}
           activeOpacity={0.8}
         >
           <Ionicons

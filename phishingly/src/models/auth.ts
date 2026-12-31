@@ -13,6 +13,13 @@ export type PublicUser = Omit<
   'passwordHash' | 'recoveryAnswerHash'
 >;
 
+export interface LocalSession {
+  user: PublicUser;
+  sessionToken: string;
+  issuedAtIso: string;
+  lastActiveAtIso: string;
+}
+
 export interface RegistrationInput {
   name: string;
   email: string;

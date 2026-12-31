@@ -1,7 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
+  LocalSession,
   LocalUserAccount,
   PublicUser,
+  RegistrationFieldErrors,
   QuizSessionSummary,
   UserProgress,
 } from '../models';
@@ -23,6 +25,7 @@ class LocalDatabase {
   private cachedHistory: QuizSessionSummary[] = [];
   private cachedUsers: LocalUserAccount[] = [];
   private cachedCurrentUser: PublicUser | null = null;
+  private cachedSession: LocalSession | null = null;
 
   async initialize(): Promise<void> {
     if (this.initialized) {
@@ -30,14 +33,21 @@ class LocalDatabase {
     }
 
     try {
-      const [rawVersion, rawProgress, rawHistory, rawUsers, rawCurrentUser] =
-        await Promise.all([
-          AsyncStorage.getItem(DB_KEYS.SCHEMA_VERSION),
-          AsyncStorage.getItem(DB_KEYS.USER_PROGRESS),
-          AsyncStorage.getItem(DB_KEYS.QUIZ_HISTORY),
-          AsyncStorage.getItem(DB_KEYS.AUTH_USERS),
-          AsyncStorage.getItem(DB_KEYS.CURRENT_USER),
-        ]);
+      const [
+        rawVersion,
+        rawProgress,
+        rawHistory,
+        rawUsers,
+        rawCurrentUser,
+        rawSession,
+      ] = await Promise.all([
+        AsyncStorage.getItem(DB_KEYS.SCHEMA_VERSION),
+        AsyncStorage.getItem(DB_KEYS.USER_PROGRESS),
+        AsyncStorage.getItem(DB_KEYS.QUIZ_HISTORY),
+        AsyncStorage.getItem(DB_KEYS.AUTH_USERS),
+        AsyncStorage.getItem(DB_KEYS.CURRENT_USER),
+        AsyncStorage.getItem(DB_KEYS.AUTH_SESSION),
+      ]);
 
       const currentVersion = rawVersion ? Number(rawVersion) : 0;
 
@@ -70,6 +80,10 @@ class LocalDatabase {
 
       if (rawCurrentUser) {
         this.cachedCurrentUser = JSON.parse(rawCurrentUser) as PublicUser;
+      }
+
+      if (rawSession) {
+        this.cachedSession = JSON.parse(rawSession) as LocalSession;
       }
 
       if (currentVersion < DATABASE_SCHEMA_VERSION) {
@@ -190,6 +204,35 @@ class LocalDatabase {
         await AsyncStorage.setItem(DB_KEYS.CURRENT_USER, JSON.stringify(user));
       } else {
         await AsyncStorage.removeItem(DB_KEYS.CURRENT_USER);
+      }
+    } catch {
+      // Graceful fallback
+    }
+  }
+
+  async getSession(): Promise<LocalSession | null> {
+    await this.initialize();
+    return this.cachedSession;
+  }
+
+  async setSession(session: LocalSession | null): Promise<void> {
+    await this.initialize();
+    this.cachedSession = session;
+    this.cachedCurrentUser = session?.user ?? null;
+    try {
+      if (session) {
+        await Promise.all([
+          AsyncStorage.setItem(DB_KEYS.AUTH_SESSION, JSON.stringify(session)),
+          AsyncStorage.setItem(
+            DB_KEYS.CURRENT_USER,
+            JSON.stringify(session.user)
+          ),
+        ]);
+      } else {
+        await Promise.all([
+          AsyncStorage.removeItem(DB_KEYS.AUTH_SESSION),
+          AsyncStorage.removeItem(DB_KEYS.CURRENT_USER),
+        ]);
       }
     } catch {
       // Graceful fallback
