@@ -1,9 +1,10 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { PrimaryButton, ProgressBar, SectionCard, StatCard } from '../components';
+import { DifficultyFilter, UserProgress } from '../models';
+import { getSecurityRank } from '../services';
 import { AppTheme } from '../theme/colors';
-import { DifficultyFilter, UserProgress } from '../types/quiz';
-import { getSecurityRank } from '../utils/quizEngine';
 
 interface HomeScreenProps {
   theme: AppTheme;
@@ -57,12 +58,7 @@ export function HomeScreen({
       </View>
 
       {/* Rank & XP Card */}
-      <View
-        style={[
-          styles.rankCard,
-          { backgroundColor: theme.surface, borderColor: theme.border },
-        ]}
-      >
+      <SectionCard theme={theme}>
         <View style={styles.rankTop}>
           <View>
             <Text style={[styles.rankLabel, { color: theme.textMuted }]}>
@@ -80,66 +76,38 @@ export function HomeScreen({
           </View>
         </View>
 
-        <View style={[styles.progressTrack, { backgroundColor: theme.surfaceElevated }]}>
-          <View
-            style={[
-              styles.progressFill,
-              {
-                backgroundColor: theme.primary,
-                width: `${Math.round(rank.progressRatio * 100)}%`,
-              },
-            ]}
-          />
-        </View>
+        <ProgressBar ratio={rank.progressRatio} theme={theme} />
         <Text style={[styles.rankHint, { color: theme.textMuted }]}>
           {rank.nextRankTitle
             ? `${rank.nextXp - progress.totalXp} XP to ${rank.nextRankTitle}`
             : 'Maximum rank achieved!'}
         </Text>
-      </View>
+      </SectionCard>
 
       {/* Quick Stats */}
       <View style={styles.statsRow}>
-        <View
-          style={[
-            styles.statCard,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
-        >
-          <Text style={[styles.statValue, { color: theme.success }]}>{accuracy}%</Text>
-          <Text style={[styles.statLabel, { color: theme.textMuted }]}>Accuracy</Text>
-        </View>
-        <View
-          style={[
-            styles.statCard,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
-        >
-          <Text style={[styles.statValue, { color: theme.warning }]}>
-            {progress.bestStreak}
-          </Text>
-          <Text style={[styles.statLabel, { color: theme.textMuted }]}>Best Streak</Text>
-        </View>
-        <View
-          style={[
-            styles.statCard,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
-        >
-          <Text style={[styles.statValue, { color: theme.primary }]}>
-            {progress.emailsAnalyzed}
-          </Text>
-          <Text style={[styles.statLabel, { color: theme.textMuted }]}>Analyzed</Text>
-        </View>
+        <StatCard
+          value={`${accuracy}%`}
+          label="Accuracy"
+          valueColor={theme.success}
+          theme={theme}
+        />
+        <StatCard
+          value={progress.bestStreak}
+          label="Best Streak"
+          valueColor={theme.warning}
+          theme={theme}
+        />
+        <StatCard
+          value={progress.emailsAnalyzed}
+          label="Analyzed"
+          valueColor={theme.primary}
+          theme={theme}
+        />
       </View>
 
       {/* Difficulty Selector */}
-      <View
-        style={[
-          styles.sectionCard,
-          { backgroundColor: theme.surface, borderColor: theme.border },
-        ]}
-      >
+      <SectionCard theme={theme}>
         <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
           Choose Quiz Difficulty
         </Text>
@@ -179,15 +147,13 @@ export function HomeScreen({
           })}
         </View>
 
-        <TouchableOpacity
-          style={[styles.startButton, { backgroundColor: theme.primary }]}
+        <PrimaryButton
+          label="Start 5-Email Quiz"
+          icon="play-circle"
           onPress={() => onStartQuiz(selectedDifficulty)}
-          activeOpacity={0.85}
-        >
-          <Ionicons name="play-circle" size={20} color="#FFFFFF" />
-          <Text style={styles.startButtonText}>Start 5-Email Quiz</Text>
-        </TouchableOpacity>
-      </View>
+          theme={theme}
+        />
+      </SectionCard>
 
       {/* Field Guide Shortcut */}
       <TouchableOpacity

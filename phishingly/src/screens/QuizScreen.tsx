@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { EmailInspectorCard } from '../components/EmailInspectorCard';
-import { BADGE_DEFINITIONS } from '../data/tactics';
+import { EmailInspectorCard, PrimaryButton, ProgressBar } from '../components';
+import { AnswerRecord, DifficultyFilter, QuizEmail } from '../models';
+import { calculateXpForAnswer, getBadgeById, selectQuizEmails } from '../services';
 import { AppTheme } from '../theme/colors';
-import { AnswerRecord, DifficultyFilter, QuizEmail } from '../types/quiz';
-import { calculateXpForAnswer, selectQuizEmails } from '../utils/quizEngine';
 
 interface QuizScreenProps {
   theme: AppTheme;
@@ -156,7 +155,7 @@ export function QuizScreen({
               New Badges Unlocked!
             </Text>
             {newlyUnlockedBadges.map((badgeId) => {
-              const def = BADGE_DEFINITIONS.find((b) => b.id === badgeId);
+              const def = getBadgeById(badgeId);
               if (!def) {
                 return null;
               }

@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { TACTICS_GUIDE } from '../data/tactics';
+import { searchTacticsGuide } from '../services';
 import { AppTheme } from '../theme/colors';
 
 interface LearnScreenProps {
@@ -17,19 +17,8 @@ interface LearnScreenProps {
 
 export function LearnScreen({ theme }: LearnScreenProps) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [expandedId, setExpandedId] = useState<string | null>(TACTICS_GUIDE[0]?.id ?? null);
-
-  const filtered = TACTICS_GUIDE.filter((item) => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) {
-      return true;
-    }
-    return (
-      item.category.toLowerCase().includes(q) ||
-      item.summary.toLowerCase().includes(q) ||
-      item.howAttackersDoIt.toLowerCase().includes(q)
-    );
-  });
+  const filtered = searchTacticsGuide(searchQuery);
+  const [expandedId, setExpandedId] = useState<string | null>(filtered[0]?.id ?? null);
 
   return (
     <ScrollView

@@ -1,4 +1,4 @@
-import { BadgeDefinition, TacticsGuideItem } from '../types/quiz';
+import { BadgeDefinition, TacticsGuideItem } from '../models';
 
 export const TACTICS_GUIDE: TacticsGuideItem[] = [
   {

@@ -1,19 +1,14 @@
 import { QUIZ_EMAILS } from '../data/emails';
+import { localDatabase } from '../database';
 import {
   AnswerRecord,
   Difficulty,
   DifficultyFilter,
   QuizEmail,
+  QuizSessionSummary,
+  SecurityRank,
   UserProgress,
-} from '../types/quiz';
-
-export interface SecurityRank {
-  title: string;
-  nextRankTitle: string | null;
-  minXp: number;
-  nextXp: number;
-  progressRatio: number;
-}
+} from '../models';
 
 const RANKS: Array<{ title: string; minXp: number }> = [
   { title: 'Rookie Analyst', minXp: 0 },
@@ -98,7 +93,11 @@ export function applyQuizSessionToProgress(
   previous: UserProgress,
   difficulty: DifficultyFilter,
   answers: AnswerRecord[]
-): { updated: UserProgress; newlyUnlockedBadges: string[] } {
+): {
+  updated: UserProgress;
+  sessionSummary: QuizSessionSummary;
+  newlyUnlockedBadges: string[];
+} {
   let streak = previous.currentStreak;
   let bestStreak = previous.bestStreak;
   let sessionXp = 0;
@@ -128,6 +127,15 @@ export function applyQuizSessionToProgress(
     }
   }
 
+  const sessionSummary: QuizSessionSummary = {
+    id: `quiz-${Date.now()}`,
+    dateIso: new Date().toISOString(),
+    difficulty,
+    correctCount: sessionCorrect,
+    totalCount: answers.length,
+    xpEarned: sessionXp,
+  };
+
   const updated: UserProgress = {
     ...previous,
     totalXp: previous.totalXp + sessionXp,
@@ -137,17 +145,7 @@ export function applyQuizSessionToProgress(
     currentStreak: streak,
     bestStreak,
     categoryStats,
-    recentQuizScores: [
-      {
-        id: `quiz-${Date.now()}`,
-        dateIso: new Date().toISOString(),
-        difficulty,
-        correctCount: sessionCorrect,
-        totalCount: answers.length,
-        xpEarned: sessionXp,
-      },
-      ...previous.recentQuizScores,
-    ].slice(0, 8),
+    recentQuizScores: [sessionSummary, ...previous.recentQuizScores].slice(0, 8),
   };
 
   const badgeSet = new Set(previous.unlockedBadges);
@@ -180,6 +178,22 @@ export function applyQuizSessionToProgress(
   }
 
   updated.unlockedBadges = Array.from(badgeSet);
+
+  return { updated, sessionSummary, newlyUnlockedBadges };
+}
+
+export async function recordQuizCompletion(
+  previous: UserProgress,
+  difficulty: DifficultyFilter,
+  answers: AnswerRecord[]
+): Promise<{ updated: UserProgress; newlyUnlockedBadges: string[] }> {
+  const { updated, sessionSummary, newlyUnlockedBadges } =
+    applyQuizSessionToProgress(previous, difficulty, answers);
+
+  await Promise.all([
+    localDatabase.saveUserProgress(updated),
+    localDatabase.insertQuizSession(sessionSummary),
+  ]);
 
   return { updated, newlyUnlockedBadges };
 }

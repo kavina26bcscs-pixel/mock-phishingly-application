@@ -1,4 +1,4 @@
-import { QuizEmail } from '../types/quiz';
+import { QuizEmail } from '../models';
 
 export const QUIZ_EMAILS: QuizEmail[] = [
   {

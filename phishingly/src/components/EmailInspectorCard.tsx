@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppTheme } from '../theme/colors';
-import { QuizEmail } from '../types/quiz';
+import { QuizEmail } from '../models';
 
 interface EmailInspectorCardProps {
   email: QuizEmail;

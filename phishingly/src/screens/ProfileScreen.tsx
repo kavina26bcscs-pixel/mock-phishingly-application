@@ -9,10 +9,10 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { BADGE_DEFINITIONS } from '../data/tactics';
+import { ProgressBar, SectionCard, StatCard } from '../components';
+import { UserProgress } from '../models';
+import { getAllBadges, getSecurityRank } from '../services';
 import { AppTheme } from '../theme/colors';
-import { UserProgress } from '../types/quiz';
-import { getSecurityRank } from '../utils/quizEngine';
 
 interface ProfileScreenProps {
   theme: AppTheme;
@@ -28,6 +28,7 @@ export function ProfileScreen({
   onResetProgress,
 }: ProfileScreenProps) {
   const rank = getSecurityRank(progress.totalXp);
+  const allBadges = getAllBadges();
   const accuracy =
     progress.emailsAnalyzed > 0
       ? Math.round((progress.correctAnswers / progress.emailsAnalyzed) * 100)
@@ -162,10 +163,10 @@ export function ProfileScreen({
         ]}
       >
         <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-          Badges ({progress.unlockedBadges.length}/{BADGE_DEFINITIONS.length})
+          Badges ({progress.unlockedBadges.length}/{allBadges.length})
         </Text>
         <View style={styles.badgesGrid}>
-          {BADGE_DEFINITIONS.map((badge) => {
+          {allBadges.map((badge) => {
             const unlocked = progress.unlockedBadges.includes(badge.id);
             return (
               <View
