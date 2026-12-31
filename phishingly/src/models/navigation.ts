@@ -1,6 +1,12 @@
 import { DifficultyFilter } from './email';
 
-export type AppTab = 'home' | 'quiz' | 'learn' | 'profile';
+export type AppTab =
+  | 'home'
+  | 'quiz'
+  | 'examples'
+  | 'learn'
+  | 'progress'
+  | 'profile';
 
 export interface QuizRouteParams {
   difficulty: DifficultyFilter;

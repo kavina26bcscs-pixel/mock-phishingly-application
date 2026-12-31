@@ -1,5 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { QuizSessionSummary, UserProgress } from '../models';
+import {
+  LocalUserAccount,
+  PublicUser,
+  QuizSessionSummary,
+  UserProgress,
+} from '../models';
 import {
   DATABASE_SCHEMA_VERSION,
   DB_KEYS,
@@ -16,6 +21,8 @@ class LocalDatabase {
   private initialized = false;
   private cachedProgress: UserProgress = { ...DEFAULT_USER_PROGRESS };
   private cachedHistory: QuizSessionSummary[] = [];
+  private cachedUsers: LocalUserAccount[] = [];
+  private cachedCurrentUser: PublicUser | null = null;
 
   async initialize(): Promise<void> {
     if (this.initialized) {
@@ -23,11 +30,14 @@ class LocalDatabase {
     }
 
     try {
-      const [rawVersion, rawProgress, rawHistory] = await Promise.all([
-        AsyncStorage.getItem(DB_KEYS.SCHEMA_VERSION),
-        AsyncStorage.getItem(DB_KEYS.USER_PROGRESS),
-        AsyncStorage.getItem(DB_KEYS.QUIZ_HISTORY),
-      ]);
+      const [rawVersion, rawProgress, rawHistory, rawUsers, rawCurrentUser] =
+        await Promise.all([
+          AsyncStorage.getItem(DB_KEYS.SCHEMA_VERSION),
+          AsyncStorage.getItem(DB_KEYS.USER_PROGRESS),
+          AsyncStorage.getItem(DB_KEYS.QUIZ_HISTORY),
+          AsyncStorage.getItem(DB_KEYS.AUTH_USERS),
+          AsyncStorage.getItem(DB_KEYS.CURRENT_USER),
+        ]);
 
       const currentVersion = rawVersion ? Number(rawVersion) : 0;
 
@@ -52,6 +62,14 @@ class LocalDatabase {
         this.cachedHistory = JSON.parse(rawHistory) as QuizSessionSummary[];
       } else if (this.cachedProgress.recentQuizScores.length > 0) {
         this.cachedHistory = [...this.cachedProgress.recentQuizScores];
+      }
+
+      if (rawUsers) {
+        this.cachedUsers = JSON.parse(rawUsers) as LocalUserAccount[];
+      }
+
+      if (rawCurrentUser) {
+        this.cachedCurrentUser = JSON.parse(rawCurrentUser) as PublicUser;
       }
 
       if (currentVersion < DATABASE_SCHEMA_VERSION) {
@@ -101,6 +119,49 @@ class LocalDatabase {
       );
     } catch {
       // Graceful fallback when storage is unavailable
+    }
+  }
+
+  async getUsers(): Promise<LocalUserAccount[]> {
+    await this.initialize();
+    return this.cachedUsers;
+  }
+
+  async findUserByEmail(email: string): Promise<LocalUserAccount | undefined> {
+    await this.initialize();
+    const normalized = email.trim().toLowerCase();
+    return this.cachedUsers.find((u) => u.email.toLowerCase() === normalized);
+  }
+
+  async insertUser(account: LocalUserAccount): Promise<void> {
+    await this.initialize();
+    this.cachedUsers = [account, ...this.cachedUsers];
+    try {
+      await AsyncStorage.setItem(
+        DB_KEYS.AUTH_USERS,
+        JSON.stringify(this.cachedUsers)
+      );
+    } catch {
+      // Graceful fallback
+    }
+  }
+
+  async getCurrentUser(): Promise<PublicUser | null> {
+    await this.initialize();
+    return this.cachedCurrentUser;
+  }
+
+  async setCurrentUser(user: PublicUser | null): Promise<void> {
+    await this.initialize();
+    this.cachedCurrentUser = user;
+    try {
+      if (user) {
+        await AsyncStorage.setItem(DB_KEYS.CURRENT_USER, JSON.stringify(user));
+      } else {
+        await AsyncStorage.removeItem(DB_KEYS.CURRENT_USER);
+      }
+    } catch {
+      // Graceful fallback
     }
   }
 

@@ -1,8 +1,21 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { PhishinglyLogo, PrimaryButton, ProgressBar, SectionCard, StatCard } from '../components';
-import { DifficultyFilter, UserProgress } from '../models';
+import {
+  PhishinglyLogo,
+  PrimaryButton,
+  ProgressBar,
+  SectionCard,
+  StatCard,
+} from '../components';
+import { AppTab, DifficultyFilter, UserProgress } from '../models';
 import { getSecurityRank } from '../services';
 import { AppTheme } from '../theme/colors';
 
@@ -12,7 +25,7 @@ interface HomeScreenProps {
   selectedDifficulty: DifficultyFilter;
   onSelectDifficulty: (difficulty: DifficultyFilter) => void;
   onStartQuiz: (difficulty: DifficultyFilter) => void;
-  onOpenLearn: () => void;
+  onNavigate: (tab: AppTab) => void;
 }
 
 const DIFFICULTIES: Array<{ key: DifficultyFilter; label: string; subtitle: string }> = [
@@ -28,59 +41,136 @@ export function HomeScreen({
   selectedDifficulty,
   onSelectDifficulty,
   onStartQuiz,
-  onOpenLearn,
+  onNavigate,
 }: HomeScreenProps) {
+  const { width } = useWindowDimensions();
+  const isWide = width >= 640;
+  const tileWidth = isWide ? '31.5%' : '48%';
+  const difficultyWidth = isWide ? '23.5%' : '48%';
+
   const rank = getSecurityRank(progress.totalXp);
   const accuracy =
     progress.emailsAnalyzed > 0
       ? Math.round((progress.correctAnswers / progress.emailsAnalyzed) * 100)
       : 0;
 
+  const quickDestinations: Array<{
+    tab: AppTab;
+    title: string;
+    subtitle: string;
+    icon: keyof typeof Ionicons.glyphMap;
+    color: string;
+    bg: string;
+  }> = [
+    {
+      tab: 'quiz',
+      title: 'Quizzes',
+      subtitle: 'Interactive inbox tests',
+      icon: 'mail-unread',
+      color: theme.primary,
+      bg: theme.primarySoft,
+    },
+    {
+      tab: 'examples',
+      title: 'Email Examples',
+      subtitle: 'Browse real lures',
+      icon: 'albums',
+      color: theme.danger,
+      bg: theme.dangerSoft,
+    },
+    {
+      tab: 'learn',
+      title: 'Learn',
+      subtitle: 'Phishing field guide',
+      icon: 'book',
+      color: theme.warning,
+      bg: theme.warningSoft,
+    },
+    {
+      tab: 'progress',
+      title: 'Progress',
+      subtitle: 'XP, history & badges',
+      icon: 'stats-chart',
+      color: theme.success,
+      bg: theme.successSoft,
+    },
+    {
+      tab: 'profile',
+      title: 'Profile',
+      subtitle: 'Settings & rank',
+      icon: 'person',
+      color: theme.primary,
+      bg: theme.primarySoft,
+    },
+  ];
+
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: theme.background }]}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[
+        styles.content,
+        isWide && styles.contentWide,
+      ]}
       showsVerticalScrollIndicator={false}
     >
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.brandRow}>
           <PhishinglyLogo size={48} />
-          <View>
-            <Text style={[styles.appName, { color: theme.textPrimary }]}>phishingly</Text>
+          <View style={styles.brandTextWrap}>
+            <Text style={[styles.appName, { color: theme.textPrimary }]}>
+              phishingly
+            </Text>
             <Text style={[styles.tagline, { color: theme.textMuted }]}>
               Spot Phishing emails using interactive quizzes
             </Text>
           </View>
         </View>
+
+        <TouchableOpacity
+          style={[
+            styles.profileBtn,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+          ]}
+          onPress={() => onNavigate('profile')}
+          activeOpacity={0.8}
+          accessibilityLabel="Open Profile"
+        >
+          <Ionicons name="person-circle-outline" size={24} color={theme.primary} />
+        </TouchableOpacity>
       </View>
 
-      {/* Rank & XP Card */}
-      <SectionCard theme={theme}>
-        <View style={styles.rankTop}>
-          <View>
-            <Text style={[styles.rankLabel, { color: theme.textMuted }]}>
-              SECURITY RANK
-            </Text>
-            <Text style={[styles.rankTitle, { color: theme.textPrimary }]}>
-              {rank.title}
-            </Text>
+      {/* Rank & XP Card (tappable -> Progress) */}
+      <TouchableOpacity
+        activeOpacity={0.85}
+        onPress={() => onNavigate('progress')}
+      >
+        <SectionCard theme={theme}>
+          <View style={styles.rankTop}>
+            <View>
+              <Text style={[styles.rankLabel, { color: theme.textMuted }]}>
+                SECURITY RANK • TAP FOR PROGRESS
+              </Text>
+              <Text style={[styles.rankTitle, { color: theme.textPrimary }]}>
+                {rank.title}
+              </Text>
+            </View>
+            <View style={[styles.xpPill, { backgroundColor: theme.primarySoft }]}>
+              <Ionicons name="flash" size={14} color={theme.primary} />
+              <Text style={[styles.xpText, { color: theme.primary }]}>
+                {progress.totalXp} XP
+              </Text>
+            </View>
           </View>
-          <View style={[styles.xpPill, { backgroundColor: theme.primarySoft }]}>
-            <Ionicons name="flash" size={14} color={theme.primary} />
-            <Text style={[styles.xpText, { color: theme.primary }]}>
-              {progress.totalXp} XP
-            </Text>
-          </View>
-        </View>
 
-        <ProgressBar ratio={rank.progressRatio} theme={theme} />
-        <Text style={[styles.rankHint, { color: theme.textMuted }]}>
-          {rank.nextRankTitle
-            ? `${rank.nextXp - progress.totalXp} XP to ${rank.nextRankTitle}`
-            : 'Maximum rank achieved!'}
-        </Text>
-      </SectionCard>
+          <ProgressBar ratio={rank.progressRatio} theme={theme} />
+          <Text style={[styles.rankHint, { color: theme.textMuted }]}>
+            {rank.nextRankTitle
+              ? `${rank.nextXp - progress.totalXp} XP to ${rank.nextRankTitle}`
+              : 'Maximum rank achieved!'}
+          </Text>
+        </SectionCard>
+      </TouchableOpacity>
 
       {/* Quick Stats */}
       <View style={styles.statsRow}>
@@ -104,10 +194,48 @@ export function HomeScreen({
         />
       </View>
 
+      {/* Responsive Quick Navigation Hub */}
+      <SectionCard theme={theme}>
+        <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
+          Explore Phishingly
+        </Text>
+        <View style={styles.hubGrid}>
+          {quickDestinations.map((dest) => (
+            <TouchableOpacity
+              key={dest.tab}
+              style={[
+                styles.hubTile,
+                {
+                  width: tileWidth,
+                  backgroundColor: theme.surfaceElevated,
+                  borderColor: theme.border,
+                },
+              ]}
+              onPress={() =>
+                dest.tab === 'quiz'
+                  ? onStartQuiz(selectedDifficulty)
+                  : onNavigate(dest.tab)
+              }
+              activeOpacity={0.82}
+            >
+              <View style={[styles.hubIcon, { backgroundColor: dest.bg }]}>
+                <Ionicons name={dest.icon} size={20} color={dest.color} />
+              </View>
+              <Text style={[styles.hubTitle, { color: theme.textPrimary }]}>
+                {dest.title}
+              </Text>
+              <Text style={[styles.hubSub, { color: theme.textMuted }]}>
+                {dest.subtitle}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </SectionCard>
+
       {/* Difficulty Selector */}
       <SectionCard theme={theme}>
         <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-          Choose Quiz Difficulty
+          Start Interactive Quiz
         </Text>
         <Text style={[styles.sectionSub, { color: theme.textMuted }]}>
           Inspect sender headers, URLs, and attachments before making your verdict.
@@ -122,7 +250,10 @@ export function HomeScreen({
                 style={[
                   styles.difficultyTile,
                   {
-                    backgroundColor: active ? theme.primarySoft : theme.surfaceElevated,
+                    width: difficultyWidth,
+                    backgroundColor: active
+                      ? theme.primarySoft
+                      : theme.surfaceElevated,
                     borderColor: active ? theme.primary : theme.border,
                   },
                 ]}
@@ -152,29 +283,6 @@ export function HomeScreen({
           theme={theme}
         />
       </SectionCard>
-
-      {/* Field Guide Shortcut */}
-      <TouchableOpacity
-        style={[
-          styles.guideBanner,
-          { backgroundColor: theme.surface, borderColor: theme.border },
-        ]}
-        onPress={onOpenLearn}
-        activeOpacity={0.8}
-      >
-        <View style={[styles.guideIcon, { backgroundColor: theme.warningSoft }]}>
-          <Ionicons name="bulb" size={22} color={theme.warning} />
-        </View>
-        <View style={styles.guideContent}>
-          <Text style={[styles.guideTitle, { color: theme.textPrimary }]}>
-            Phishing Field Guide
-          </Text>
-          <Text style={[styles.guideSub, { color: theme.textMuted }]}>
-            Learn how spoofed domains, BEC, and MFA fatigue work.
-          </Text>
-        </View>
-        <Ionicons name="chevron-forward" size={20} color={theme.textMuted} />
-      </TouchableOpacity>
     </ScrollView>
   );
 }
@@ -188,20 +296,27 @@ const styles = StyleSheet.create({
     gap: 14,
     paddingBottom: 28,
   },
+  contentWide: {
+    maxWidth: 820,
+    alignSelf: 'center',
+    width: '100%',
+    paddingHorizontal: 24,
+  },
   header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingTop: 4,
+    gap: 12,
   },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    flex: 1,
   },
-  logoIcon: {
-    width: 46,
-    height: 46,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
+  brandTextWrap: {
+    flex: 1,
   },
   appName: {
     fontSize: 22,
@@ -212,11 +327,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 2,
   },
-  rankCard: {
-    borderRadius: 16,
+  profileBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
     borderWidth: 1,
-    padding: 16,
-    gap: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   rankTop: {
     flexDirection: 'row',
@@ -224,7 +341,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   rankLabel: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '700',
     letterSpacing: 0.6,
   },
@@ -245,44 +362,12 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
-  progressTrack: {
-    height: 8,
-    borderRadius: 999,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: 999,
-  },
   rankHint: {
     fontSize: 12,
   },
   statsRow: {
     flexDirection: 'row',
     gap: 10,
-  },
-  statCard: {
-    flex: 1,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingVertical: 14,
-    paddingHorizontal: 10,
-    alignItems: 'center',
-    gap: 4,
-  },
-  statValue: {
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  statLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  sectionCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
-    gap: 12,
   },
   sectionTitle: {
     fontSize: 17,
@@ -292,13 +377,37 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
+  hubGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  hubTile: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 12,
+    gap: 6,
+  },
+  hubIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hubTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  hubSub: {
+    fontSize: 11,
+  },
   difficultyGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
   },
   difficultyTile: {
-    width: '48%',
     borderRadius: 12,
     borderWidth: 1,
     padding: 12,
@@ -310,45 +419,5 @@ const styles = StyleSheet.create({
   },
   difficultySub: {
     fontSize: 11,
-  },
-  startButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    borderRadius: 12,
-    marginTop: 4,
-  },
-  startButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  guideBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
-    gap: 12,
-  },
-  guideIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  guideContent: {
-    flex: 1,
-    gap: 2,
-  },
-  guideTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  guideSub: {
-    fontSize: 12,
   },
 });

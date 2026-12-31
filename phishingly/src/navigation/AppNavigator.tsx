@@ -3,9 +3,11 @@ import { StyleSheet, View } from 'react-native';
 import { BottomTabBar } from '../components';
 import { AnswerRecord, AppTab, DifficultyFilter, UserProgress } from '../models';
 import {
+  EmailExamplesScreen,
   HomeScreen,
   LearnScreen,
   ProfileScreen,
+  ProgressScreen,
   QuizScreen,
 } from '../screens';
 import { AppTheme } from '../theme/colors';
@@ -51,7 +53,7 @@ export function AppNavigator({
             selectedDifficulty={selectedDifficulty}
             onSelectDifficulty={setSelectedDifficulty}
             onStartQuiz={handleStartQuiz}
-            onOpenLearn={() => setActiveTab('learn')}
+            onNavigate={setActiveTab}
           />
         ) : null}
 
@@ -65,7 +67,20 @@ export function AppNavigator({
           />
         ) : null}
 
+        {activeTab === 'examples' ? (
+          <EmailExamplesScreen theme={theme} />
+        ) : null}
+
         {activeTab === 'learn' ? <LearnScreen theme={theme} /> : null}
+
+        {activeTab === 'progress' ? (
+          <ProgressScreen
+            theme={theme}
+            progress={progress}
+            onStartQuiz={() => handleStartQuiz(selectedDifficulty)}
+            onBackHome={() => setActiveTab('home')}
+          />
+        ) : null}
 
         {activeTab === 'profile' ? (
           <ProfileScreen

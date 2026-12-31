@@ -18,6 +18,7 @@ const TAB_ITEMS: Array<{
 }> = [
   { key: 'home', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
   { key: 'quiz', label: 'Quiz', icon: 'mail-unread-outline', activeIcon: 'mail-unread' },
+  { key: 'examples', label: 'Examples', icon: 'albums-outline', activeIcon: 'albums' },
   { key: 'learn', label: 'Learn', icon: 'book-outline', activeIcon: 'book' },
   { key: 'profile', label: 'Profile', icon: 'person-outline', activeIcon: 'person' },
 ];
