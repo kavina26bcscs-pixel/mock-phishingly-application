@@ -1,17 +1,18 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Alert,
   ScrollView,
   StyleSheet,
   Switch,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ProgressBar, SectionCard, StatCard } from '../components';
 import { PublicUser, UserProgress } from '../models';
-import { getAllBadges, getSecurityRank } from '../services';
+import { getAllBadges, getSecurityRank, updateLocalProfile } from '../services';
 import { AppTheme } from '../theme/colors';
 
 interface ProfileScreenProps {
@@ -23,6 +24,7 @@ interface ProfileScreenProps {
   onReplayOnboarding: () => void;
   onOpenRegister: () => void;
   onSignOut: () => void;
+  onUpdateProfile: (user: PublicUser) => void;
 }
 
 export function ProfileScreen({
@@ -34,7 +36,15 @@ export function ProfileScreen({
   onReplayOnboarding,
   onOpenRegister,
   onSignOut,
+  onUpdateProfile,
 }: ProfileScreenProps) {
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [editName, setEditName] = useState(currentUser?.name ?? '');
+  const [editEmail, setEditEmail] = useState(currentUser?.email ?? '');
+  const [profileMessage, setProfileMessage] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
   const rank = getSecurityRank(progress.totalXp);
   const allBadges = getAllBadges();
   const accuracy =
@@ -64,6 +74,31 @@ export function ProfileScreen({
         { text: 'Sign Out', style: 'destructive', onPress: onSignOut },
       ]
     );
+  };
+
+  const handleSaveProfile = async () => {
+    if (!currentUser) {
+      return;
+    }
+    setProfileMessage(null);
+    const result = await updateLocalProfile(
+      currentUser.email,
+      editName,
+      editEmail
+    );
+    if (!result.ok || !result.user) {
+      setProfileMessage({
+        type: 'error',
+        text: result.error ?? 'Could not update profile.',
+      });
+      return;
+    }
+    onUpdateProfile(result.user);
+    setIsEditingProfile(false);
+    setProfileMessage({
+      type: 'success',
+      text: 'Profile updated locally.',
+    });
   };
 
   return (
@@ -96,7 +131,104 @@ export function ProfileScreen({
               {rank.title} ({progress.totalXp} XP)
             </Text>
           </View>
+          {currentUser ? (
+            <TouchableOpacity
+              style={[
+                styles.editProfileBtn,
+                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+              ]}
+              onPress={() => {
+                setEditName(currentUser.name);
+                setEditEmail(currentUser.email);
+                setProfileMessage(null);
+                setIsEditingProfile((prev) => !prev);
+              }}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name={isEditingProfile ? 'close' : 'create-outline'}
+                size={16}
+                color={theme.primary}
+              />
+            </TouchableOpacity>
+          ) : null}
         </View>
+
+        {profileMessage ? (
+          <View
+            style={[
+              styles.profileMsgBox,
+              {
+                backgroundColor:
+                  profileMessage.type === 'success'
+                    ? theme.successSoft
+                    : theme.dangerSoft,
+                borderColor:
+                  profileMessage.type === 'success'
+                    ? theme.success
+                    : theme.danger,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.profileMsgText,
+                {
+                  color:
+                    profileMessage.type === 'success'
+                      ? theme.success
+                      : theme.danger,
+                },
+              ]}
+            >
+              {profileMessage.text}
+            </Text>
+          </View>
+        ) : null}
+
+        {isEditingProfile && currentUser ? (
+          <View style={styles.editForm}>
+            <TextInput
+              style={[
+                styles.editInput,
+                {
+                  backgroundColor: theme.surfaceElevated,
+                  borderColor: theme.border,
+                  color: theme.textPrimary,
+                },
+              ]}
+              value={editName}
+              onChangeText={setEditName}
+              placeholder="Full Name"
+              placeholderTextColor={theme.textMuted}
+            />
+            <TextInput
+              style={[
+                styles.editInput,
+                {
+                  backgroundColor: theme.surfaceElevated,
+                  borderColor: theme.border,
+                  color: theme.textPrimary,
+                },
+              ]}
+              value={editEmail}
+              onChangeText={setEditEmail}
+              placeholder="Email Address"
+              placeholderTextColor={theme.textMuted}
+              keyboardType="email-address"
+              autoCapitalize="none"
+            />
+            <TouchableOpacity
+              style={[styles.saveProfileBtn, { backgroundColor: theme.primary }]}
+              onPress={() => {
+                void handleSaveProfile();
+              }}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.saveProfileText}>Save Profile</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
 
         <View style={styles.metricsRow}>
           <View style={styles.metricItem}>
@@ -146,7 +278,32 @@ export function ProfileScreen({
               stat.attempted > 0
                 ? Math.round((stat.correct / stat.attempted) * 100)
                 : 0;
-            return (
+            const handleSaveProfile = async () => {
+    if (!currentUser) {
+      return;
+    }
+    setProfileMessage(null);
+    const result = await updateLocalProfile(
+      currentUser.email,
+      editName,
+      editEmail
+    );
+    if (!result.ok || !result.user) {
+      setProfileMessage({
+        type: 'error',
+        text: result.error ?? 'Could not update profile.',
+      });
+      return;
+    }
+    onUpdateProfile(result.user);
+    setIsEditingProfile(false);
+    setProfileMessage({
+      type: 'success',
+      text: 'Profile updated locally.',
+    });
+  };
+
+  return (
               <View key={category} style={styles.catRow}>
                 <View style={styles.catLabelRow}>
                   <Text style={[styles.catName, { color: theme.textPrimary }]}>
@@ -188,7 +345,32 @@ export function ProfileScreen({
         <View style={styles.badgesGrid}>
           {allBadges.map((badge) => {
             const unlocked = progress.unlockedBadges.includes(badge.id);
-            return (
+            const handleSaveProfile = async () => {
+    if (!currentUser) {
+      return;
+    }
+    setProfileMessage(null);
+    const result = await updateLocalProfile(
+      currentUser.email,
+      editName,
+      editEmail
+    );
+    if (!result.ok || !result.user) {
+      setProfileMessage({
+        type: 'error',
+        text: result.error ?? 'Could not update profile.',
+      });
+      return;
+    }
+    onUpdateProfile(result.user);
+    setIsEditingProfile(false);
+    setProfileMessage({
+      type: 'success',
+      text: 'Profile updated locally.',
+    });
+  };
+
+  return (
               <View
                 key={badge.id}
                 style={[
@@ -330,6 +512,44 @@ const styles = StyleSheet.create({
   rankMeta: {
     flex: 1,
     gap: 2,
+  },
+  editProfileBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profileMsgBox: {
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  profileMsgText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  editForm: {
+    gap: 8,
+  },
+  editInput: {
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontSize: 13,
+  },
+  saveProfileBtn: {
+    borderRadius: 10,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  saveProfileText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
   },
   rankTitle: {
     fontSize: 18,

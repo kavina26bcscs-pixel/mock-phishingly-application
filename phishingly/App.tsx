@@ -178,6 +178,7 @@ export default function App() {
             onReplayOnboarding={handleReplayOnboarding}
             onOpenRegister={handleOpenRegister}
             onSignOut={handleSignOut}
+            onUpdateProfile={(updatedUser) => setCurrentUser(updatedUser)}
           />
         ) : null}
 

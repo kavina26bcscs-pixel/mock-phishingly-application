@@ -31,6 +31,7 @@ interface AppNavigatorProps {
   onReplayOnboarding: () => void;
   onOpenRegister: () => void;
   onSignOut: () => void;
+  onUpdateProfile: (user: PublicUser) => void;
 }
 
 export function AppNavigator({
@@ -43,6 +44,7 @@ export function AppNavigator({
   onReplayOnboarding,
   onOpenRegister,
   onSignOut,
+  onUpdateProfile,
 }: AppNavigatorProps) {
   const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [selectedDifficulty, setSelectedDifficulty] =
@@ -105,6 +107,7 @@ export function AppNavigator({
             onReplayOnboarding={onReplayOnboarding}
             onOpenRegister={onOpenRegister}
             onSignOut={onSignOut}
+            onUpdateProfile={onUpdateProfile}
           />
         ) : null}
       </View>
