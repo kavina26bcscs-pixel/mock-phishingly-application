@@ -19,6 +19,7 @@ interface ProfileScreenProps {
   progress: UserProgress;
   onToggleTheme: () => void;
   onResetProgress: () => void;
+  onReplayOnboarding: () => void;
 }
 
 export function ProfileScreen({
@@ -26,6 +27,7 @@ export function ProfileScreen({
   progress,
   onToggleTheme,
   onResetProgress,
+  onReplayOnboarding,
 }: ProfileScreenProps) {
   const rank = getSecurityRank(progress.totalXp);
   const allBadges = getAllBadges();
@@ -228,6 +230,20 @@ export function ProfileScreen({
 
         <TouchableOpacity
           style={[
+            styles.replayBtn,
+            { backgroundColor: theme.primarySoft, borderColor: theme.primary },
+          ]}
+          onPress={onReplayOnboarding}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="compass-outline" size={16} color={theme.primary} />
+          <Text style={[styles.replayBtnText, { color: theme.primary }]}>
+            Replay Onboarding Tour
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
             styles.resetBtn,
             { backgroundColor: theme.dangerSoft, borderColor: theme.danger },
           ]}
@@ -363,6 +379,20 @@ const styles = StyleSheet.create({
   },
   prefSub: {
     fontSize: 12,
+  },
+  replayBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 11,
+    borderRadius: 10,
+    borderWidth: 1,
+    marginTop: 4,
+  },
+  replayBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   resetBtn: {
     flexDirection: 'row',

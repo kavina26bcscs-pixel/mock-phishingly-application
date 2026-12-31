@@ -19,6 +19,7 @@ export const DEFAULT_USER_PROGRESS: UserProgress = {
   categoryStats: {},
   recentQuizScores: [],
   themeMode: 'dark',
+  hasCompletedOnboarding: false,
 };
 
 export interface LocalDatabaseSnapshot {

@@ -108,6 +108,7 @@ class LocalDatabase {
     const fresh: UserProgress = {
       ...DEFAULT_USER_PROGRESS,
       themeMode: preserveThemeMode,
+      hasCompletedOnboarding: true,
     };
     this.cachedProgress = fresh;
     this.cachedHistory = [];

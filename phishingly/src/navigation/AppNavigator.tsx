@@ -19,6 +19,7 @@ interface AppNavigatorProps {
   ) => string[];
   onToggleTheme: () => void;
   onResetProgress: () => void;
+  onReplayOnboarding: () => void;
 }
 
 export function AppNavigator({
@@ -27,6 +28,7 @@ export function AppNavigator({
   onCompleteQuiz,
   onToggleTheme,
   onResetProgress,
+  onReplayOnboarding,
 }: AppNavigatorProps) {
   const [activeTab, setActiveTab] = useState<AppTab>('home');
   const [selectedDifficulty, setSelectedDifficulty] =
@@ -71,6 +73,7 @@ export function AppNavigator({
             progress={progress}
             onToggleTheme={onToggleTheme}
             onResetProgress={onResetProgress}
+            onReplayOnboarding={onReplayOnboarding}
           />
         ) : null}
       </View>

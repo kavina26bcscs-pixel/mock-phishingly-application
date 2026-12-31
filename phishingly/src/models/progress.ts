@@ -36,6 +36,7 @@ export interface UserProgress {
   categoryStats: Record<string, CategoryStat>;
   recentQuizScores: QuizSessionSummary[];
   themeMode: 'dark' | 'light';
+  hasCompletedOnboarding: boolean;
 }
 
 export interface BadgeDefinition {
