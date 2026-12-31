@@ -267,6 +267,135 @@ export function QuizScreen({
         </View>
       </View>
 
+      {/* Interactive Inspection Checklist */}
+      {!currentAnswer ? (
+        <View style={styles.checklistRow}>
+          <View
+            style={[
+              styles.checkPill,
+              {
+                backgroundColor: inspectedAreas.includes('sender')
+                  ? theme.successSoft
+                  : theme.surface,
+                borderColor: inspectedAreas.includes('sender')
+                  ? theme.success
+                  : theme.border,
+              },
+            ]}
+          >
+            <Ionicons
+              name={
+                inspectedAreas.includes('sender')
+                  ? 'checkmark-circle'
+                  : 'ellipse-outline'
+              }
+              size={14}
+              color={
+                inspectedAreas.includes('sender')
+                  ? theme.success
+                  : theme.textMuted
+              }
+            />
+            <Text
+              style={[
+                styles.checkPillText,
+                {
+                  color: inspectedAreas.includes('sender')
+                    ? theme.success
+                    : theme.textMuted,
+                },
+              ]}
+            >
+              Sender Header
+            </Text>
+          </View>
+
+          {currentEmail.ctaButton ? (
+            <View
+              style={[
+                styles.checkPill,
+                {
+                  backgroundColor: inspectedAreas.includes('link')
+                    ? theme.successSoft
+                    : theme.surface,
+                  borderColor: inspectedAreas.includes('link')
+                    ? theme.success
+                    : theme.border,
+                },
+              ]}
+            >
+              <Ionicons
+                name={
+                  inspectedAreas.includes('link')
+                    ? 'checkmark-circle'
+                    : 'ellipse-outline'
+                }
+                size={14}
+                color={
+                  inspectedAreas.includes('link')
+                    ? theme.success
+                    : theme.textMuted
+                }
+              />
+              <Text
+                style={[
+                  styles.checkPillText,
+                  {
+                    color: inspectedAreas.includes('link')
+                      ? theme.success
+                      : theme.textMuted,
+                  },
+                ]}
+              >
+                Link URL
+              </Text>
+            </View>
+          ) : null}
+
+          {currentEmail.attachment ? (
+            <View
+              style={[
+                styles.checkPill,
+                {
+                  backgroundColor: inspectedAreas.includes('attachment')
+                    ? theme.successSoft
+                    : theme.surface,
+                  borderColor: inspectedAreas.includes('attachment')
+                    ? theme.success
+                    : theme.border,
+                },
+              ]}
+            >
+              <Ionicons
+                name={
+                  inspectedAreas.includes('attachment')
+                    ? 'checkmark-circle'
+                    : 'ellipse-outline'
+                }
+                size={14}
+                color={
+                  inspectedAreas.includes('attachment')
+                    ? theme.success
+                    : theme.textMuted
+                }
+              />
+              <Text
+                style={[
+                  styles.checkPillText,
+                  {
+                    color: inspectedAreas.includes('attachment')
+                      ? theme.success
+                      : theme.textMuted,
+                  },
+                ]}
+              >
+                Attachment
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
       {/* Interactive Email Card */}
       <EmailInspectorCard
         email={currentEmail}
@@ -440,6 +569,24 @@ const styles = StyleSheet.create({
   progressFill: {
     height: '100%',
     borderRadius: 999,
+  },
+  checklistRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  checkPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  checkPillText: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   verdictSection: {
     gap: 10,

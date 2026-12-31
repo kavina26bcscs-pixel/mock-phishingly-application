@@ -39,6 +39,19 @@ export function EmailInspectorCard({
         },
       ]}
     >
+      {/* Safe Sandbox Banner */}
+      <View
+        style={[
+          styles.sandboxBanner,
+          { backgroundColor: theme.primarySoft, borderColor: theme.primary },
+        ]}
+      >
+        <Ionicons name="shield-half" size={14} color={theme.primary} />
+        <Text style={[styles.sandboxText, { color: theme.primary }]}>
+          Safe Sandbox: External links &amp; attachments are neutralized—tap to inspect safely.
+        </Text>
+      </View>
+
       {/* Top Subject Bar */}
       <View style={[styles.subjectRow, { borderBottomColor: theme.border }]}>
         <Text style={[styles.subjectText, { color: theme.textPrimary }]}>
@@ -135,10 +148,10 @@ export function EmailInspectorCard({
               ]}
             >
               <Text style={[styles.inspectorLabel, { color: theme.textMuted }]}>
-                Displayed Link:
+                Neutralized Link Preview (Not Opened):
               </Text>
               <Text style={[styles.urlMono, { color: theme.textSecondary }]}>
-                {email.ctaButton.displayUrl}
+                Displayed: {email.ctaButton.displayUrl}
               </Text>
               <Text style={[styles.inspectorLabel, { color: theme.textMuted, marginTop: 6 }]}>
                 Actual Destination:
@@ -198,7 +211,7 @@ export function EmailInspectorCard({
               ]}
             >
               <Text style={[styles.attachmentRisk, { color: theme.textPrimary }]}>
-                {email.attachment.riskNote}
+                Quarantined Preview (Not Opened): {email.attachment.riskNote}
               </Text>
             </View>
           ) : null}
@@ -214,6 +227,20 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 16,
     gap: 14,
+  },
+  sandboxBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  sandboxText: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: '700',
   },
   subjectRow: {
     borderBottomWidth: 1,
