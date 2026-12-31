@@ -1,6 +1,7 @@
 export * from './EmailExamplesScreen';
 export * from './HomeScreen';
 export * from './LearnScreen';
+export * from './LoginScreen';
 export * from './OnboardingScreen';
 export * from './ProfileScreen';
 export * from './ProgressScreen';

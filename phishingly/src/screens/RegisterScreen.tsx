@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -12,32 +12,52 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { PhishinglyLogo, PrimaryButton, SectionCard } from '../components';
 import { PublicUser, RegistrationFieldErrors } from '../models';
-import { registerLocalUser, validateRegistrationInput } from '../services';
+import {
+  RECOVERY_QUESTIONS,
+  registerLocalUser,
+  validateRegistrationInput,
+} from '../services';
 import { AppTheme } from '../theme/colors';
 
 interface RegisterScreenProps {
   theme: AppTheme;
   onRegistered: (user: PublicUser) => void;
+  onSwitchToLogin: () => void;
   onContinueAsGuest: () => void;
 }
 
 export function RegisterScreen({
   theme,
   onRegistered,
+  onSwitchToLogin,
   onContinueAsGuest,
 }: RegisterScreenProps) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [recoveryQuestion, setRecoveryQuestion] = useState(
+    RECOVERY_QUESTIONS[0]
+  );
+  const [recoveryAnswer, setRecoveryAnswer] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<RegistrationFieldErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleSubmit = async () => {
-    if (isSubmitting) {
+    if (isSubmitting || successMessage) {
       return;
     }
     setSubmitError(null);
@@ -47,6 +67,8 @@ export function RegisterScreen({
       email,
       password,
       confirmPassword,
+      recoveryQuestion,
+      recoveryAnswer,
     });
     setFieldErrors(validationErrors);
 
@@ -61,13 +83,30 @@ export function RegisterScreen({
         email,
         password,
         confirmPassword,
+        recoveryQuestion,
+        recoveryAnswer,
       });
 
       if (!result.ok || !result.user) {
+        if (result.errorCode === 'DUPLICATE_EMAIL') {
+          setFieldErrors((prev) => ({
+            ...prev,
+            email: 'This email is already registered.',
+          }));
+        }
         setSubmitError(result.error ?? 'Unable to create account.');
         return;
       }
-      onRegistered(result.user);
+
+      const registeredUser = result.user;
+      setSuccessMessage(
+        `Registration successful! Welcome, ${registeredUser.name}.`
+      );
+      redirectTimerRef.current = setTimeout(() => {
+        onRegistered(registeredUser);
+      }, 1000);
+    } catch {
+      setSubmitError('An unexpected error occurred while creating your account.');
     } finally {
       setIsSubmitting(false);
     }
@@ -101,6 +140,20 @@ export function RegisterScreen({
         </View>
 
         <SectionCard theme={theme}>
+          {successMessage ? (
+            <View
+              style={[
+                styles.successBanner,
+                { backgroundColor: theme.successSoft, borderColor: theme.success },
+              ]}
+            >
+              <Ionicons name="checkmark-circle" size={18} color={theme.success} />
+              <Text style={[styles.successBannerText, { color: theme.success }]}>
+                {successMessage}
+              </Text>
+            </View>
+          ) : null}
+
           {submitError ? (
             <View
               style={[
@@ -292,6 +345,89 @@ export function RegisterScreen({
             ) : null}
           </View>
 
+          {/* Recovery Question */}
+          <View style={styles.fieldGroup}>
+            <Text style={[styles.label, { color: theme.textSecondary }]}>
+              Local Recovery Question
+            </Text>
+            <View style={styles.questionList}>
+              {RECOVERY_QUESTIONS.map((q) => {
+                const selected = recoveryQuestion === q;
+                return (
+                  <TouchableOpacity
+                    key={q}
+                    style={[
+                      styles.questionChip,
+                      {
+                        backgroundColor: selected
+                          ? theme.primarySoft
+                          : theme.surfaceElevated,
+                        borderColor: selected ? theme.primary : theme.border,
+                      },
+                    ]}
+                    onPress={() => setRecoveryQuestion(q)}
+                    activeOpacity={0.8}
+                  >
+                    <Text
+                      style={[
+                        styles.questionChipText,
+                        { color: selected ? theme.primary : theme.textSecondary },
+                      ]}
+                    >
+                      {q}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Recovery Answer */}
+          <View style={styles.fieldGroup}>
+            <Text style={[styles.label, { color: theme.textSecondary }]}>
+              Recovery Answer
+            </Text>
+            <View
+              style={[
+                styles.inputBox,
+                {
+                  backgroundColor: theme.surfaceElevated,
+                  borderColor: fieldErrors.recoveryAnswer
+                    ? theme.danger
+                    : theme.border,
+                },
+              ]}
+            >
+              <Ionicons
+                name="help-circle-outline"
+                size={18}
+                color={theme.textMuted}
+              />
+              <TextInput
+                style={[styles.input, { color: theme.textPrimary }]}
+                placeholder="Used only for offline password reset"
+                placeholderTextColor={theme.textMuted}
+                value={recoveryAnswer}
+                onChangeText={(text) => {
+                  setRecoveryAnswer(text);
+                  if (fieldErrors.recoveryAnswer) {
+                    setFieldErrors((prev) => ({
+                      ...prev,
+                      recoveryAnswer: undefined,
+                    }));
+                  }
+                }}
+                autoCapitalize="none"
+                returnKeyType="done"
+              />
+            </View>
+            {fieldErrors.recoveryAnswer ? (
+              <Text style={[styles.fieldError, { color: theme.danger }]}>
+                {fieldErrors.recoveryAnswer}
+              </Text>
+            ) : null}
+          </View>
+
           <PrimaryButton
             label={isSubmitting ? 'Creating Account...' : 'Create Account'}
             icon="person-add"
@@ -301,6 +437,19 @@ export function RegisterScreen({
             theme={theme}
           />
         </SectionCard>
+
+        <TouchableOpacity
+          style={styles.guestButton}
+          onPress={onSwitchToLogin}
+          activeOpacity={0.75}
+        >
+          <Text style={[styles.guestText, { color: theme.textSecondary }]}>
+            Already have an account?{' '}
+            <Text style={{ color: theme.primary, fontWeight: '700' }}>
+              Sign In
+            </Text>
+          </Text>
+        </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.guestButton}
@@ -367,6 +516,19 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
+  successBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    padding: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  successBannerText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '700',
+  },
   fieldGroup: {
     gap: 6,
   },
@@ -389,6 +551,19 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   fieldError: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  questionList: {
+    gap: 6,
+  },
+  questionChip: {
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+  },
+  questionChipText: {
     fontSize: 12,
     fontWeight: '600',
   },

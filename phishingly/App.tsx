@@ -10,13 +10,19 @@ import {
   UserProgress,
 } from './src/models';
 import { AppNavigator } from './src/navigation';
-import { OnboardingScreen, RegisterScreen, SplashScreen } from './src/screens';
+import {
+  LoginScreen,
+  OnboardingScreen,
+  RegisterScreen,
+  SplashScreen,
+} from './src/screens';
 import { applyQuizSessionToProgress, signOutLocalUser } from './src/services';
 import { DARK_THEME, LIGHT_THEME } from './src/theme/colors';
 
 export default function App() {
   const [progress, setProgress] = useState<UserProgress>(DEFAULT_USER_PROGRESS);
   const [currentUser, setCurrentUser] = useState<PublicUser | null>(null);
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('register');
   const [authSkipped, setAuthSkipped] = useState(false);
   const [isDataReady, setIsDataReady] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
@@ -25,9 +31,11 @@ export default function App() {
     Promise.all([
       localDatabase.getUserProgress(),
       localDatabase.getCurrentUser(),
-    ]).then(([loadedProgress, loadedUser]) => {
+      localDatabase.getUsers(),
+    ]).then(([loadedProgress, loadedUser, existingUsers]) => {
       setProgress(loadedProgress);
       setCurrentUser(loadedUser);
+      setAuthMode(existingUsers.length > 0 ? 'login' : 'register');
       setIsDataReady(true);
     });
   }, []);
@@ -50,18 +58,20 @@ export default function App() {
     }));
   };
 
-  const handleRegistered = (user: PublicUser) => {
+  const handleAuthenticated = (user: PublicUser) => {
     setCurrentUser(user);
     setAuthSkipped(false);
   };
 
   const handleSignOut = () => {
     setCurrentUser(null);
+    setAuthMode('login');
     setAuthSkipped(false);
     void signOutLocalUser();
   };
 
   const handleOpenRegister = () => {
+    setAuthMode('register');
     setAuthSkipped(false);
   };
 
@@ -93,7 +103,7 @@ export default function App() {
 
   const shouldShowOnboarding =
     isDataReady && !progress.hasCompletedOnboarding;
-  const shouldShowRegister =
+  const shouldShowAuth =
     isDataReady &&
     progress.hasCompletedOnboarding &&
     !currentUser &&
@@ -123,10 +133,20 @@ export default function App() {
           />
         ) : null}
 
-        {shouldShowRegister ? (
+        {shouldShowAuth && authMode === 'login' ? (
+          <LoginScreen
+            theme={theme}
+            onLoggedIn={handleAuthenticated}
+            onSwitchToRegister={() => setAuthMode('register')}
+            onContinueAsGuest={() => setAuthSkipped(true)}
+          />
+        ) : null}
+
+        {shouldShowAuth && authMode === 'register' ? (
           <RegisterScreen
             theme={theme}
-            onRegistered={handleRegistered}
+            onRegistered={handleAuthenticated}
+            onSwitchToLogin={() => setAuthMode('login')}
             onContinueAsGuest={() => setAuthSkipped(true)}
           />
         ) : null}

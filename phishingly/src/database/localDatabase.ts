@@ -146,6 +146,37 @@ class LocalDatabase {
     }
   }
 
+  async updateUserPassword(
+    email: string,
+    newPasswordHash: string
+  ): Promise<boolean> {
+    await this.initialize();
+    const normalized = email.trim().toLowerCase();
+    const index = this.cachedUsers.findIndex(
+      (u) => u.email.toLowerCase() === normalized
+    );
+    if (index === -1) {
+      return false;
+    }
+
+    const updatedUsers = [...this.cachedUsers];
+    updatedUsers[index] = {
+      ...updatedUsers[index],
+      passwordHash: newPasswordHash,
+    };
+    this.cachedUsers = updatedUsers;
+
+    try {
+      await AsyncStorage.setItem(
+        DB_KEYS.AUTH_USERS,
+        JSON.stringify(this.cachedUsers)
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async getCurrentUser(): Promise<PublicUser | null> {
     await this.initialize();
     return this.cachedCurrentUser;
